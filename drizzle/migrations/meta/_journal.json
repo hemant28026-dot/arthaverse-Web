@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798271048185,
+      "tag": "0000_arthaverse_core_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798271415285,
+      "tag": "0001_owner_account_and_contact_number",
+      "breakpoints": true
+    }
+  ]
+}

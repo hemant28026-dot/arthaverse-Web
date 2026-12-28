@@ -61,7 +61,7 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
         <div>
           <div className="flex items-end justify-between gap-3">
             <Label htmlFor="emi-amount">Loan amount (₹)</Label>
-            <Input id="emi-amount" type="number" min={0} inputMode="numeric" className="h-11 w-44 text-right text-base" value={v.amount} onChange={num("amount")} />
+            <Input id="emi-amount" type="number" min={0} max={MAX_AMOUNT} inputMode="numeric" className="h-11 w-44 text-right text-base" value={v.amount} onChange={num("amount")} />
           </div>
           <Slider className="mt-4" aria-label="Loan amount" min={50000} max={20000000} step={50000} value={[Math.min(Math.max(amount || 0, 50000), 20000000)]} onValueChange={(x) => setV((s) => ({ ...s, amount: String(x[0] ?? 0) }))} />
           <p className="mt-1 text-sm text-muted-foreground">{amount > 0 ? formatINR(amount) : "—"}</p>
@@ -69,7 +69,7 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
         <div>
           <div className="flex items-end justify-between gap-3">
             <Label htmlFor="emi-rate">Annual interest rate (%)</Label>
-            <Input id="emi-rate" type="number" min={0} step="0.05" inputMode="decimal" className="h-11 w-44 text-right text-base" value={v.rate} onChange={num("rate")} />
+            <Input id="emi-rate" type="number" min={0} max={MAX_RATE} step="0.05" inputMode="decimal" className="h-11 w-44 text-right text-base" value={v.rate} onChange={num("rate")} />
           </div>
           <Slider className="mt-4" aria-label="Annual interest rate" min={0} max={30} step={0.05} value={[Math.min(Math.max(rate || 0, 0), 30)]} onValueChange={(x) => setV((s) => ({ ...s, rate: String(x[0] ?? 0) }))} />
         </div>
@@ -77,7 +77,7 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <Label htmlFor="emi-tenure">Loan tenure</Label>
             <div className="flex items-center gap-2">
-              <Input id="emi-tenure" type="number" min={1} inputMode="numeric" className="h-11 w-24 text-right text-base" value={v.tenure} onChange={num("tenure")} />
+              <Input id="emi-tenure" type="number" min={1} max={maxTenure} inputMode="numeric" className="h-11 w-24 text-right text-base" value={v.tenure} onChange={num("tenure")} />
               <Tabs
                 value={v.unit}
                 onValueChange={(u) =>
@@ -96,7 +96,7 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
               </Tabs>
             </div>
           </div>
-          <Slider className="mt-4" aria-label="Loan tenure" min={1} max={v.unit === "years" ? 30 : 360} step={1} value={[Math.min(Math.max(tenure || 1, 1), v.unit === "years" ? 30 : 360)]} onValueChange={(x) => setV((s) => ({ ...s, tenure: String(x[0] ?? 1) }))} />
+          <Slider className="mt-4" aria-label="Loan tenure" min={1} max={maxTenure} step={1} value={[Math.min(Math.max(tenure || 1, 1), maxTenure)]} onValueChange={(x) => setV((s) => ({ ...s, tenure: String(x[0] ?? 1) }))} />
         </div>
         <Button variant="outline" size="lg" onClick={() => setV(DEFAULTS)}>
           <RotateCcw aria-hidden /> Reset
@@ -120,8 +120,12 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
                   <dt className="flex items-center gap-2"><span className="size-3 rounded-sm bg-gold" aria-hidden />Total interest</dt>
                   <dd className="font-semibold" data-testid="emi-interest">{formatINR(result.totalInterest)}</dd>
                 </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt>Interest share of total repayment</dt>
+                  <dd className="font-semibold">{result.totalPayable > 0 ? `${((result.totalInterest / result.totalPayable) * 100).toFixed(1)}%` : "0%"}</dd>
+                </div>
                 <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-                  <dt>Total amount payable</dt>
+                  <dt>Total payment</dt>
                   <dd className="font-semibold text-primary">{formatINR(result.totalPayable)}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 text-muted-foreground">
@@ -143,8 +147,10 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
         )}
         {!compact && (
           <p className="mt-6 text-sm text-muted-foreground">
-            This EMI is an estimate based on the reducing-balance method. Actual figures from a lender may differ because of
-            lender-specific terms, fees and other charges.
+            Assumptions: the annual interest rate is divided by 12 to get a monthly rate; interest is calculated on the
+            reducing balance; and the same monthly EMI is paid for each instalment. Interest share is total interest divided
+            by total payment. Fees, insurance, rate changes and lender-specific rounding are not included, so a lender’s
+            schedule may differ.
           </p>
         )}
       </div>

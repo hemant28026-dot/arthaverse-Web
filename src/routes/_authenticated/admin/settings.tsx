@@ -37,7 +37,16 @@ function Settings() {
       if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) throw new Error("Enter a valid email address.");
       if (form.map_url && !/^https:\/\/\S+$/.test(form.map_url.trim())) throw new Error("The map link must start with https://");
       if (form.whatsapp && form.whatsapp.replace(/\D/g, "").length < 10) throw new Error("Enter a valid WhatsApp number.");
-      const values = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim().slice(0, 300) || null]));
+      const clean = (value: string) => value.trim().slice(0, 300) || null;
+      const values = {
+        phone: clean(form.phone),
+        whatsapp: clean(form.whatsapp),
+        email: clean(form.email),
+        representative: clean(form.representative),
+        working_hours: clean(form.working_hours),
+        map_url: clean(form.map_url),
+        address: clean(form.address),
+      };
       const r = await supabase.from("business_settings").update(values).eq("id", 1).select("id");
       if (r.error || r.data.length === 0) throw new Error("Only an owner or administrator can change these details.");
     },
@@ -46,7 +55,7 @@ function Settings() {
   });
   return (
     <>
-      <PageTitle title="Business Settings" intro="These details appear in the header, footer, contact page and contact buttons. Leave a field empty to show “To be confirmed”." />
+      <PageTitle title="Business Settings" intro="Verified details appear on the public site when provided. Leave a field empty to hide it from visitors." />
       <form className="max-w-2xl space-y-4 rounded-xl border border-border bg-card p-6" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
         {!isAdmin && <p role="note" className="rounded-lg bg-accent p-3 font-medium">You can view these details. Only an owner or administrator can change them.</p>}
         {FIELDS.map((f) => (

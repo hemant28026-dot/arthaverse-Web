@@ -1,11 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { LOANS } from "@/lib/loans";
 import { LENDER_DISCLAIMER, TAGLINE } from "@/lib/site";
 import { Logo } from "./Logo";
 import { useSiteSettings } from "./settings";
-
-const pending = "To be confirmed";
 
 export function Footer() {
   const s = useSiteSettings();
@@ -39,6 +37,10 @@ export function Footer() {
             <li><Link to="/emi-calculator" className={a}>EMI Calculator</Link></li>
             <li><Link to="/loan-eligibility" className={a}>Loan Eligibility Estimator</Link></li>
             <li><Link to="/credit-score" className={a}>Credit Score Assistance</Link></li>
+            <li><Link to="/loan-affordability-calculator" className={a}>Loan Affordability Calculator</Link></li>
+            <li><Link to="/balance-transfer-analyzer" className={a}>Balance Transfer Analyzer</Link></li>
+            <li><Link to="/prepayment-calculator" className={a}>Prepayment Calculator</Link></li>
+            <li><Link to="/financial-tools" className={a}>All Financial Tools <ArrowRight className="inline size-4" aria-hidden /></Link></li>
             <li><Link to="/financial-knowledge" className={a}>Financial Knowledge</Link></li>
             <li><Link to="/government-schemes" className={a}>Government Schemes</Link></li>
             <li><Link to="/faq" className={a}>FAQs</Link></li>
@@ -48,18 +50,18 @@ export function Footer() {
         <div>
           <h2 className="font-sans text-sm font-semibold tracking-widest text-gold uppercase">Contact</h2>
           <ul className="mt-4 space-y-3 text-[0.95rem] text-primary-foreground/80">
-            <li className="flex gap-3">
+            {s.phone && <li className="flex gap-3">
               <Phone className="mt-1 size-4 shrink-0 text-gold" aria-hidden />
-              {s.phone ? <a href={`tel:${s.phone.replace(/\s/g, "")}`} className={a}>{s.phone}</a> : <span>Phone: {pending}</span>}
-            </li>
-            <li className="flex gap-3">
+              <a href={`tel:${s.phone.replace(/\s/g, "")}`} className={a}>{s.phone}</a>
+            </li>}
+            {s.email && <li className="flex gap-3">
               <Mail className="mt-1 size-4 shrink-0 text-gold" aria-hidden />
-              {s.email ? <a href={`mailto:${s.email}`} className={a}>{s.email}</a> : <span>Email: {pending}</span>}
-            </li>
-            <li className="flex gap-3">
+              <a href={`mailto:${s.email}`} className={a}>{s.email}</a>
+            </li>}
+            {s.address && <li className="flex gap-3">
               <MapPin className="mt-1 size-4 shrink-0 text-gold" aria-hidden />
-              <span>{s.address ?? `Office address: ${pending}`}</span>
-            </li>
+              <span>{s.address}</span>
+            </li>}
           </ul>
           <Link to="/contact" className="mt-5 inline-block font-semibold text-gold underline-offset-4 hover:underline">
             Submit an enquiry →

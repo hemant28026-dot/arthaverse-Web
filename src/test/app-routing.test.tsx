@@ -14,4 +14,23 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches every public financial tool route and knowledge article route", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const paths = [
+      "/emi-calculator",
+      "/loan-eligibility",
+      "/credit-score",
+      "/loan-affordability-calculator",
+      "/balance-transfer-analyzer",
+      "/prepayment-calculator",
+      "/financial-tools",
+      "/financial-knowledge",
+    ];
+
+    for (const path of paths) {
+      expect(router.matchRoutes(path).at(-1)?.routeId, path).not.toBe(rootRouteId);
+    }
+    expect(router.matchRoutes("/financial-knowledge/example-article").at(-1)?.routeId).toBe("/financial-knowledge/$slug");
+  });
 });

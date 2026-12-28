@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, Calculator, ClipboardList, FileText, Gauge, Handshake, LayoutGrid, MessagesSquare, Smartphone } from "lucide-react";
-import hero from "@/assets/hero-sunrise.jpg.asset.json";
+import hero from "@/assets/hero-sunrise.jpg";
 import { Button } from "@/components/ui/button";
 import { ContactButtons, CtaBand, DisclaimerNote, FaqList, Section, SectionHeading } from "@/components/site/blocks";
 import { EmiCalculator } from "@/components/site/EmiCalculator";
@@ -73,7 +73,7 @@ function Index() {
             </div>
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[0.95rem] font-medium">
               <Link to="/credit-score" className="text-gold underline-offset-4 hover:underline">
-                Check Credit Score Information →
+                Check Credit Score Assistance →
               </Link>
               <Link to="/contact" className="text-gold underline-offset-4 hover:underline">
                 Contact Us →
@@ -86,7 +86,7 @@ function Index() {
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div aria-hidden className="absolute -top-4 -right-4 h-full w-full rounded-[2rem] border border-gold/50" />
             <img
-              src={hero.url}
+              src={hero}
               alt="A stone path winding over hills towards a golden sunrise"
               width={960}
               height={1200}
@@ -174,7 +174,7 @@ function Index() {
             [
               { to: "/emi-calculator", title: "EMI Calculator", text: "Full calculator with principal and interest breakup." },
               { to: "/loan-eligibility", title: "Loan Eligibility Estimator", text: "An indicative idea of what your income may support." },
-              { to: "/credit-score", title: "Credit Score Education", text: "What a CIBIL score is and how to look after it." },
+              { to: "/credit-score", title: "Credit Score Assistance", text: "What a CIBIL score is and how to look after it." },
             ] as const
           ).map((t) => (
             <Link key={t.to} to={t.to} className="group rounded-xl border border-border bg-card p-5 transition-colors hover:border-gold">

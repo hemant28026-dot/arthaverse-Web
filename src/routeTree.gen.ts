@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BalanceTransferAnalyzerRouteImport } from './routes/balance-transfer-analyzer'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CreditScoreRouteImport } from './routes/credit-score'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
@@ -20,7 +21,9 @@ import { Route as EmiCalculatorRouteImport } from './routes/emi-calculator'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FinancialToolsRouteImport } from './routes/financial-tools'
 import { Route as GovernmentSchemesRouteImport } from './routes/government-schemes'
+import { Route as LoanAffordabilityCalculatorRouteImport } from './routes/loan-affordability-calculator'
 import { Route as LoanEligibilityRouteImport } from './routes/loan-eligibility'
+import { Route as PrepaymentCalculatorRouteImport } from './routes/prepayment-calculator'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsAndConditionsRouteImport } from './routes/terms-and-conditions'
@@ -54,6 +57,11 @@ const AboutRoute = AboutRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BalanceTransferAnalyzerRoute = BalanceTransferAnalyzerRouteImport.update({
+  id: '/balance-transfer-analyzer',
+  path: '/balance-transfer-analyzer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -91,9 +99,20 @@ const GovernmentSchemesRoute = GovernmentSchemesRouteImport.update({
   path: '/government-schemes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoanAffordabilityCalculatorRoute =
+  LoanAffordabilityCalculatorRouteImport.update({
+    id: '/loan-affordability-calculator',
+    path: '/loan-affordability-calculator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LoanEligibilityRoute = LoanEligibilityRouteImport.update({
   id: '/loan-eligibility',
   path: '/loan-eligibility',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrepaymentCalculatorRoute = PrepaymentCalculatorRouteImport.update({
+  id: '/prepayment-calculator',
+  path: '/prepayment-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
@@ -180,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/balance-transfer-analyzer': typeof BalanceTransferAnalyzerRoute
   '/contact': typeof ContactRoute
   '/credit-score': typeof CreditScoreRoute
   '/disclaimer': typeof DisclaimerRoute
@@ -187,7 +207,9 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/financial-tools': typeof FinancialToolsRoute
   '/government-schemes': typeof GovernmentSchemesRoute
+  '/loan-affordability-calculator': typeof LoanAffordabilityCalculatorRoute
   '/loan-eligibility': typeof LoanEligibilityRoute
+  '/prepayment-calculator': typeof PrepaymentCalculatorRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms-and-conditions': typeof TermsAndConditionsRoute
@@ -208,6 +230,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/balance-transfer-analyzer': typeof BalanceTransferAnalyzerRoute
   '/contact': typeof ContactRoute
   '/credit-score': typeof CreditScoreRoute
   '/disclaimer': typeof DisclaimerRoute
@@ -215,7 +238,9 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/financial-tools': typeof FinancialToolsRoute
   '/government-schemes': typeof GovernmentSchemesRoute
+  '/loan-affordability-calculator': typeof LoanAffordabilityCalculatorRoute
   '/loan-eligibility': typeof LoanEligibilityRoute
+  '/prepayment-calculator': typeof PrepaymentCalculatorRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms-and-conditions': typeof TermsAndConditionsRoute
@@ -237,6 +262,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/balance-transfer-analyzer': typeof BalanceTransferAnalyzerRoute
   '/contact': typeof ContactRoute
   '/credit-score': typeof CreditScoreRoute
   '/disclaimer': typeof DisclaimerRoute
@@ -244,7 +270,9 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/financial-tools': typeof FinancialToolsRoute
   '/government-schemes': typeof GovernmentSchemesRoute
+  '/loan-affordability-calculator': typeof LoanAffordabilityCalculatorRoute
   '/loan-eligibility': typeof LoanEligibilityRoute
+  '/prepayment-calculator': typeof PrepaymentCalculatorRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms-and-conditions': typeof TermsAndConditionsRoute
@@ -267,6 +295,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/balance-transfer-analyzer'
     | '/contact'
     | '/credit-score'
     | '/disclaimer'
@@ -274,7 +303,9 @@ export interface FileRouteTypes {
     | '/faq'
     | '/financial-tools'
     | '/government-schemes'
+    | '/loan-affordability-calculator'
     | '/loan-eligibility'
+    | '/prepayment-calculator'
     | '/privacy-policy'
     | '/reset-password'
     | '/terms-and-conditions'
@@ -295,6 +326,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/balance-transfer-analyzer'
     | '/contact'
     | '/credit-score'
     | '/disclaimer'
@@ -302,7 +334,9 @@ export interface FileRouteTypes {
     | '/faq'
     | '/financial-tools'
     | '/government-schemes'
+    | '/loan-affordability-calculator'
     | '/loan-eligibility'
+    | '/prepayment-calculator'
     | '/privacy-policy'
     | '/reset-password'
     | '/terms-and-conditions'
@@ -323,6 +357,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/auth'
+    | '/balance-transfer-analyzer'
     | '/contact'
     | '/credit-score'
     | '/disclaimer'
@@ -330,7 +365,9 @@ export interface FileRouteTypes {
     | '/faq'
     | '/financial-tools'
     | '/government-schemes'
+    | '/loan-affordability-calculator'
     | '/loan-eligibility'
+    | '/prepayment-calculator'
     | '/privacy-policy'
     | '/reset-password'
     | '/terms-and-conditions'
@@ -353,6 +390,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  BalanceTransferAnalyzerRoute: typeof BalanceTransferAnalyzerRoute
   ContactRoute: typeof ContactRoute
   CreditScoreRoute: typeof CreditScoreRoute
   DisclaimerRoute: typeof DisclaimerRoute
@@ -360,7 +398,9 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   FinancialToolsRoute: typeof FinancialToolsRoute
   GovernmentSchemesRoute: typeof GovernmentSchemesRoute
+  LoanAffordabilityCalculatorRoute: typeof LoanAffordabilityCalculatorRoute
   LoanEligibilityRoute: typeof LoanEligibilityRoute
+  PrepaymentCalculatorRoute: typeof PrepaymentCalculatorRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsAndConditionsRoute: typeof TermsAndConditionsRoute
@@ -398,6 +438,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/balance-transfer-analyzer': {
+      id: '/balance-transfer-analyzer'
+      path: '/balance-transfer-analyzer'
+      fullPath: '/balance-transfer-analyzer'
+      preLoaderRoute: typeof BalanceTransferAnalyzerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -449,11 +496,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GovernmentSchemesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/loan-affordability-calculator': {
+      id: '/loan-affordability-calculator'
+      path: '/loan-affordability-calculator'
+      fullPath: '/loan-affordability-calculator'
+      preLoaderRoute: typeof LoanAffordabilityCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/loan-eligibility': {
       id: '/loan-eligibility'
       path: '/loan-eligibility'
       fullPath: '/loan-eligibility'
       preLoaderRoute: typeof LoanEligibilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prepayment-calculator': {
+      id: '/prepayment-calculator'
+      path: '/prepayment-calculator'
+      fullPath: '/prepayment-calculator'
+      preLoaderRoute: typeof PrepaymentCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy-policy': {
@@ -606,6 +667,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  BalanceTransferAnalyzerRoute: BalanceTransferAnalyzerRoute,
   ContactRoute: ContactRoute,
   CreditScoreRoute: CreditScoreRoute,
   DisclaimerRoute: DisclaimerRoute,
@@ -613,7 +675,9 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   FinancialToolsRoute: FinancialToolsRoute,
   GovernmentSchemesRoute: GovernmentSchemesRoute,
+  LoanAffordabilityCalculatorRoute: LoanAffordabilityCalculatorRoute,
   LoanEligibilityRoute: LoanEligibilityRoute,
+  PrepaymentCalculatorRoute: PrepaymentCalculatorRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsAndConditionsRoute: TermsAndConditionsRoute,

@@ -54,6 +54,11 @@ function Knowledge() {
   const [q, setQ] = useState(search.q ?? "");
   const page = search.page ?? 1;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const isOfficialUpdate = (post: (typeof posts)[number]) =>
+    ("article_type" in post && post.article_type === "official-update") ||
+    (!("article_type" in post) && post.category === "RBI Updates");
+  const guides = posts.filter((post) => !isOfficialUpdate(post));
+  const updates = posts.filter(isOfficialUpdate);
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
     void navigate({ to: ".", search: { ...(q.trim() ? { q: q.trim() } : {}), ...(search.category ? { category: search.category } : {}) } });
@@ -86,19 +91,41 @@ function Knowledge() {
               <p className="mt-2 text-muted-foreground">We publish only verified information with its source and date. Please check back soon.</p>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {posts.map((p) => (
-                <article key={p.id} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
-                  {p.image_url && <img src={p.image_url} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
-                  <div className="flex flex-1 flex-col p-6">
-                    <p className="text-sm font-semibold text-warning">{p.category}</p>
-                    <h2 className="mt-2 text-xl font-semibold text-primary">{p.title}</h2>
-                    <p className="mt-2 text-[0.95rem] text-muted-foreground">{p.excerpt}</p>
-                    <p className="mt-3 text-sm text-muted-foreground">{formatDate(p.published_at)} · {p.source_name ?? p.author ?? "Arthaverse"}</p>
-                    <Link to="/financial-knowledge/$slug" params={{ slug: p.slug }} className="mt-auto pt-4 font-semibold text-primary hover:underline">Read More →</Link>
-                  </div>
-                </article>
-              ))}
+            <div className="space-y-12">
+              {guides.length > 0 && <section aria-labelledby="guides-heading">
+                <h2 id="guides-heading" className="mb-5 text-2xl font-semibold text-primary">Educational guides</h2>
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {guides.map((p) => (
+                    <article key={p.id} className="flex flex-col overflow-hidden rounded-2xl border border-[#d8c58f]/70 bg-[#fbf7ed] shadow-sm transition-shadow hover:shadow-elegant">
+                      {p.image_url && <img src={p.image_url} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
+                      <div className="flex flex-1 flex-col p-6">
+                        <p className="text-sm font-semibold text-warning">{p.category}</p>
+                        <h2 className="mt-2 text-xl font-semibold text-primary">{p.title}</h2>
+                        <p className="mt-2 text-[0.95rem] text-muted-foreground">{p.excerpt}</p>
+                        <p className="mt-3 text-sm text-muted-foreground">Published {formatDate(p.published_at)} · Source: {p.source_name ?? p.author ?? "Arthaverse"}</p>
+                        <Link to="/financial-knowledge/$slug" params={{ slug: p.slug }} className="mt-auto pt-4 font-semibold text-primary hover:underline">Read More →</Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>}
+              {updates.length > 0 && <section aria-labelledby="official-updates-heading">
+                <h2 id="official-updates-heading" className="mb-2 text-2xl font-semibold text-primary">Official policy updates</h2>
+                <p className="mb-5 text-muted-foreground">Dated summaries link to the original regulator or government notice.</p>
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {updates.map((p) => (
+                    <article key={p.id} className="flex flex-col overflow-hidden rounded-2xl border border-[#d8c58f]/70 bg-[#fbf7ed] shadow-sm transition-shadow hover:shadow-elegant">
+                      <div className="flex flex-1 flex-col p-6">
+                        <p className="text-sm font-semibold text-warning">{p.category} · Official update</p>
+                        <h2 className="mt-2 text-xl font-semibold text-primary">{p.title}</h2>
+                        <p className="mt-2 text-[0.95rem] text-muted-foreground">{p.excerpt}</p>
+                        <p className="mt-3 text-sm text-muted-foreground">Published {formatDate(p.published_at)} · Source: {p.source_name ?? p.author ?? "Official publisher"}</p>
+                        <Link to="/financial-knowledge/$slug" params={{ slug: p.slug }} className="mt-auto pt-4 font-semibold text-primary hover:underline">Read More →</Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>}
             </div>
           )}
         </div>

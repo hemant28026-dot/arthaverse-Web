@@ -14,6 +14,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
     };
     const mobile = normaliseIndianMobile(data.mobile);
     if (!mobile) return { ok: false, message: "Enter a valid 10-digit Indian mobile number." };
+    if (data.website.trim()) return failed;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -32,7 +33,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
     const since = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     let dup = supabaseAdmin
       .from("customer_enquiries")
-      .select("reference")
+      .select("reference, user_id")
       .eq("mobile", mobile)
       .eq("enquiry_kind", data.kind)
       .gte("created_at", since)
@@ -44,7 +45,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
       return failed;
     }
     const first = existing[0];
-    if (first) return { ok: true, reference: first.reference };
+    if (first && userId && first.user_id === userId) return { ok: true, reference: first.reference };
 
     const { data: row, error } = await supabaseAdmin
       .from("customer_enquiries")

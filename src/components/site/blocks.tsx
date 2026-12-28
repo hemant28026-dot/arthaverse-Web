@@ -1,7 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Info, MessageCircle, Phone } from "lucide-react";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_WHATSAPP_MESSAGE, LENDER_DISCLAIMER, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -53,15 +52,57 @@ export function DisclaimerNote({ children }: { children?: ReactNode }) {
 }
 
 export function FaqList({ items }: { items: { q: string; a: string }[] }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
   return (
-    <Accordion type="single" collapsible className="rounded-xl border border-border bg-card px-5">
-      {items.map((f, i) => (
-        <AccordionItem key={f.q} value={`faq-${i}`} className="last:border-b-0">
-          <AccordionTrigger className="py-5 text-left text-lg font-semibold text-primary">{f.q}</AccordionTrigger>
-          <AccordionContent className="text-base text-muted-foreground">{f.a}</AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
+    <div className="rounded-[2rem] border border-[#d8c58f] bg-[#fbf7ed] p-3 shadow-xl shadow-primary/5 sm:p-5 lg:p-7">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {items.map((f, i) => {
+          const isOpen = openIndex === i;
+          const answerId = `faq-answer-${i}`;
+
+          return (
+            <button
+              key={f.q}
+              type="button"
+              aria-label={`${isOpen ? "Hide answer" : "Show answer"}: ${f.q}`}
+              aria-expanded={isOpen}
+              aria-controls={answerId}
+              onClick={() => setOpenIndex((current) => (current === i ? null : i))}
+              className="group w-full rounded-2xl text-left outline-none focus-visible:ring-2 focus-visible:ring-[#bb9140] focus-visible:ring-offset-4 focus-visible:ring-offset-[#fbf7ed] md:transition-transform md:duration-300 md:ease-out md:hover:-translate-y-1 [perspective:1200px]"
+            >
+              <span
+                className={`grid min-h-60 w-full transition-transform duration-700 ease-in-out motion-reduce:transition-none [transform-style:preserve-3d] ${
+                  isOpen ? "[transform:rotateY(180deg)]" : ""
+                }`}
+              >
+                <span
+                  aria-hidden={isOpen}
+                  className="col-start-1 row-start-1 flex min-h-60 flex-col justify-between overflow-hidden rounded-2xl border border-primary/10 bg-white/90 p-5 shadow-sm transition-[border-color,box-shadow] duration-300 md:group-hover:border-[#bb9140]/60 md:group-hover:shadow-md sm:p-6 [backface-visibility:hidden]"
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-bold tracking-[0.2em] text-[#9a742d] uppercase">Question {String(i + 1).padStart(2, "0")}</span>
+                    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border border-[#d8c58f] text-lg text-primary transition-colors md:group-hover:bg-[#d8c58f]/25">
+                      +
+                    </span>
+                  </span>
+                  <span className="py-5 text-lg leading-snug font-semibold text-primary sm:text-xl">{f.q}</span>
+                  <span className="text-xs font-medium tracking-wide text-primary/55 uppercase">Select to reveal answer</span>
+                </span>
+
+                <span
+                  id={answerId}
+                  aria-hidden={!isOpen}
+                  className="col-start-1 row-start-1 flex min-h-60 flex-col justify-center rounded-2xl border border-[#c7a75e] bg-primary p-5 text-primary-foreground shadow-md transition-shadow duration-300 md:group-hover:shadow-lg sm:p-6 [backface-visibility:hidden] [transform:rotateY(180deg)]"
+                >
+                  <span className="text-sm leading-relaxed text-primary-foreground/90 sm:text-base">{f.a}</span>
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

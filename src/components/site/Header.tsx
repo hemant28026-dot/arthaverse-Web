@@ -18,6 +18,9 @@ const TOOLS = [
   { to: "/emi-calculator", label: "EMI Calculator" },
   { to: "/loan-eligibility", label: "Loan Eligibility Estimator" },
   { to: "/credit-score", label: "Credit Score Assistance" },
+  { to: "/loan-affordability-calculator", label: "Loan Affordability Calculator" },
+  { to: "/balance-transfer-analyzer", label: "Balance Transfer Analyzer" },
+  { to: "/prepayment-calculator", label: "Prepayment Calculator" },
   { to: "/financial-tools", label: "All Financial Tools" },
 ] as const;
 
@@ -105,9 +108,9 @@ export function Header() {
             <DropdownMenuTrigger className={linkClass + " inline-flex items-center gap-1"}>
               Financial Tools <ChevronDown className="size-4" aria-hidden />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="min-w-60">
+            <DropdownMenuContent align="start" className="max-h-[80vh] min-w-72 overflow-y-auto rounded-xl border-[#d8c58f] bg-[#fbf7ed] p-2 shadow-xl shadow-primary/15">
               {TOOLS.map((t) => (
-                <DropdownMenuItem key={t.to} asChild>
+                <DropdownMenuItem key={t.to} asChild className="cursor-pointer rounded-lg px-3 py-2.5 text-primary transition-colors focus:bg-primary focus:text-primary-foreground">
                   <Link to={t.to}>{t.label}</Link>
                 </DropdownMenuItem>
               ))}

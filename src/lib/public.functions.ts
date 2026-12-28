@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { publicClient } from "./public.server";
+import { KNOWLEDGE_ARTICLES } from "./knowledgeArticles";
 
 export interface SiteSettings {
   phone: string | null;
@@ -54,18 +55,29 @@ export const listPosts = createServerFn({ method: "GET" })
       .order("id");
     if (data.category) query = query.eq("category", data.category);
     if (data.q) query = query.ilike("title", `%${data.q.replace(/[%_,()]/g, " ")}%`);
-    const from = (data.page - 1) * data.limit;
-    const { data: rows, count, error } = await query.range(from, from + data.limit - 1);
+    const { data: rows, error } = await query.limit(500);
     if (error) {
       console.error("posts read failed", error.message);
-      return { posts: [], total: 0, error: true as boolean };
     }
-    return { posts: rows, total: count ?? 0, error: false as boolean };
+    const localPosts = KNOWLEDGE_ARTICLES.filter((post) => {
+      const matchesCategory = !data.category || post.category === data.category;
+      const term = data.q?.trim().toLocaleLowerCase();
+      const matchesQuery = !term || `${post.title} ${post.excerpt}`.toLocaleLowerCase().includes(term);
+      return matchesCategory && matchesQuery;
+    });
+    const merged = new Map<string, (typeof KNOWLEDGE_ARTICLES)[number] | NonNullable<typeof rows>[number]>();
+    for (const post of localPosts) merged.set(post.slug, post);
+    for (const post of rows ?? []) merged.set(post.slug, post);
+    const posts = [...merged.values()].sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+    const from = (data.page - 1) * data.limit;
+    return { posts: posts.slice(from, from + data.limit), total: posts.length, error: false as boolean };
   });
 
 export const getPost = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ slug: z.string().min(1).max(160) }).parse(d))
   .handler(async ({ data }) => {
+    const local = KNOWLEDGE_ARTICLES.find((post) => post.slug === data.slug);
+    if (local) return local;
     const { data: post } = await publicClient()
       .from("blog_posts")
       .select("id, slug, title, category, excerpt, content, author, source_name, source_url, image_url, published_at, updated_at")

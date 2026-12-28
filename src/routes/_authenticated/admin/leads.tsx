@@ -99,7 +99,7 @@ function Leads() {
 
   return (
     <>
-      <PageTitle title="Leads & Enquiries" intro={list.data ? `${list.data.total} matching` : undefined} />
+      <PageTitle title="Leads & Enquiries" {...(list.data ? { intro: `${list.data.total} matching` } : {})} />
       <div className="mb-5 grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); setFilter({ q: q.trim() }); }} className="flex gap-2">
           <div className="flex-1"><Label htmlFor="lead-q" className="sr-only">Search</Label><Input id="lead-q" className="h-11" placeholder="Name, mobile or enquiry ID" value={q} onChange={(e) => setQ(e.target.value)} /></div>

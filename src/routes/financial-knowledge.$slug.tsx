@@ -39,6 +39,8 @@ export const Route = createFileRoute("/financial-knowledge/$slug")({
 
 function Article() {
   const p = Route.useLoaderData();
+  const blocks = p.content.split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
+  const sourcePublishedAt = "source_published_at" in p && typeof p.source_published_at === "string" ? p.source_published_at : null;
   return (
     <SiteLayout>
       <article>
@@ -50,11 +52,17 @@ function Article() {
             <p className="mt-4 text-muted-foreground">
               By {p.author ?? "Arthaverse Financial Services"} · Published {formatDate(p.published_at)} · Last updated {formatDate(p.updated_at)}
             </p>
+            {sourcePublishedAt && <p className="mt-2 text-sm text-muted-foreground">Original official notice published {formatDate(sourcePublishedAt)}.</p>}
             {p.image_url && <img src={p.image_url} alt="" className="mt-8 aspect-[16/9] w-full rounded-2xl object-cover" />}
-            <div className="mt-8 space-y-5 text-lg">
-              {p.content.split(/\n{2,}/).map((para, i) => (
-                <p key={i} className="whitespace-pre-line">{para}</p>
-              ))}
+            <div className="mt-8 space-y-5 text-base leading-relaxed text-foreground sm:text-lg">
+              {blocks.map((block, i) => {
+                if (block.startsWith("## ")) return <h2 key={i} className="pt-3 text-2xl font-semibold text-primary">{block.slice(3)}</h2>;
+                const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+                if (lines.length > 0 && lines.every((line) => line.startsWith("- "))) {
+                  return <ul key={i} className="list-disc space-y-2 rounded-2xl border border-[#d8c58f]/70 bg-[#fbf7ed] p-5 pl-10">{lines.map((line) => <li key={line}>{line.slice(2)}</li>)}</ul>;
+                }
+                return <p key={i} className="whitespace-pre-line">{block}</p>;
+              })}
             </div>
             {p.source_url && (
               <p className="mt-8 rounded-xl bg-secondary p-4">

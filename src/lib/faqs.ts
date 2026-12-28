@@ -13,8 +13,11 @@ export const FAQS: { q: string; a: string }[] = [
   { q: "How can I track my loan application?", a: "Create a customer account and sign in. Your dashboard shows your enquiries, applications and the latest updates from our team." },
   { q: "How can I request credit score assistance?", a: "Use the “Request Credit Score Assistance” form on the Credit Score page. We never ask for OTPs, passwords or PINs." },
   { q: "How can I contact Arthaverse?", a: "Use the enquiry form on the Contact page. Phone and WhatsApp options appear on the site once our verified numbers are published." },
-  { q: "Is there any charge for the assistance service?", a: "[To be confirmed by Arthaverse] Details of any service charges will be published here once confirmed." },
+  { q: "Is there any charge for the assistance service?", a: "Please confirm any applicable service charge with our team before proceeding. Do not assume a service is free unless that has been confirmed in writing." },
   { q: "How is customer information handled?", a: "We collect only the information needed to assist with your enquiry, record your consent and restrict access to authorised team members. See our Privacy Policy for details." },
   { q: "What happens after submitting an enquiry?", a: "Your enquiry is saved securely and our team reviews it. A representative then contacts you using the details you provided." },
   { q: "Can I apply when I already have another loan?", a: "You can enquire. Lenders consider your existing EMIs when assessing repayment capacity, so the outcome depends on the lender." },
+  { q: "How can I compare two loan offers?", a: "Compare offers for the same amount and tenure. Review the APR, EMI, total repayment, fees, rate type, late-payment terms and prepayment conditions in each lender's Key Facts Statement and agreement." },
+  { q: "Can I transfer my loan or repay it early?", a: "You can ask your lender about transfer or prepayment options. Before deciding, compare the remaining cost with the new offer and confirm any applicable charges and conditions directly with the lender." },
+  { q: "What should I do if my credit report has an error?", a: "Check the account details and contact the credit bureau and lender that reported the information through their official dispute channels. Keep supporting records. A correction or score change is not guaranteed and can take time." },
 ];

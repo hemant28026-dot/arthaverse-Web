@@ -69,19 +69,19 @@ function Knowledge() {
     <SiteLayout>
       <PageHero eyebrow="Knowledge centre" title="Financial knowledge, explained simply" intro="Educational articles and verified updates on loans, credit, banking and government schemes. Every item shows its date and source." />
       <Section>
-        <form onSubmit={onSearch} role="search" className="flex max-w-xl gap-2">
+        <form onSubmit={onSearch} role="search" className="flex w-full max-w-xl gap-2">
           <label htmlFor="kb-search" className="sr-only">Search articles</label>
-          <Input id="kb-search" className="h-12 bg-card text-base" placeholder="Search articles by title" value={q} onChange={(e) => setQ(e.target.value)} />
-          <Button type="submit" size="xl"><Search aria-hidden /> Search</Button>
+          <Input id="kb-search" className="h-12 min-w-0 flex-1 bg-card text-base" placeholder="Search articles by title" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Button type="submit" size="xl" className="shrink-0"><Search aria-hidden /> Search</Button>
         </form>
-        <div className="mt-6 flex flex-wrap gap-2" aria-label="Filter by category">
-          <Link to="." search={search.q ? { q: search.q } : {}} className={chip(!search.category)}>All</Link>
+        <nav className="mt-6 -mx-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label="Filter by category">
+          <Link to="." search={search.q ? { q: search.q } : {}} className={`${chip(!search.category)} min-h-11 shrink-0 whitespace-nowrap`}>All</Link>
           {BLOG_CATEGORIES.map((c) => (
-            <Link key={c} to="." search={{ category: c, ...(search.q ? { q: search.q } : {}) }} className={chip(search.category === c)}>
+            <Link key={c} to="." search={{ category: c, ...(search.q ? { q: search.q } : {}) }} className={`${chip(search.category === c)} min-h-11 shrink-0 whitespace-nowrap`}>
               {c}
             </Link>
           ))}
-        </div>
+        </nav>
         <div className="mt-10">
           {error ? (
             <p role="alert" className="font-semibold text-destructive">Articles could not be loaded right now. Please try again shortly.</p>
@@ -103,7 +103,7 @@ function Knowledge() {
                         <h2 className="mt-2 text-xl font-semibold text-primary">{p.title}</h2>
                         <p className="mt-2 text-[0.95rem] text-muted-foreground">{p.excerpt}</p>
                         <p className="mt-3 text-sm text-muted-foreground">Published {formatDate(p.published_at)} · Source: {p.source_name ?? p.author ?? "Arthaverse"}</p>
-                        <Link to="/financial-knowledge/$slug" params={{ slug: p.slug }} className="mt-auto pt-4 font-semibold text-primary hover:underline">Read More →</Link>
+                        <Link to="/financial-knowledge/$slug" params={{ slug: p.slug }} className="mt-auto inline-flex min-h-11 items-center pt-4 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">Read More →</Link>
                       </div>
                     </article>
                   ))}
@@ -120,7 +120,7 @@ function Knowledge() {
                         <h2 className="mt-2 text-xl font-semibold text-primary">{p.title}</h2>
                         <p className="mt-2 text-[0.95rem] text-muted-foreground">{p.excerpt}</p>
                         <p className="mt-3 text-sm text-muted-foreground">Published {formatDate(p.published_at)} · Source: {p.source_name ?? p.author ?? "Official publisher"}</p>
-                        <Link to="/financial-knowledge/$slug" params={{ slug: p.slug }} className="mt-auto pt-4 font-semibold text-primary hover:underline">Read More →</Link>
+                        <Link to="/financial-knowledge/$slug" params={{ slug: p.slug }} className="mt-auto inline-flex min-h-11 items-center pt-4 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">Read More →</Link>
                       </div>
                     </article>
                   ))}

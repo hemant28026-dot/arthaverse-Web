@@ -25,7 +25,7 @@ function LoanServices() {
         intro="Read what each loan is for, who can usually apply and which documents lenders commonly ask for. Then send an enquiry and we will guide you."
       />
       <Section>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid auto-rows-fr grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-5 lg:grid-cols-4 lg:gap-6">
           {LOANS.map((l) => (
             <LoanCard key={l.slug} loan={l} />
           ))}

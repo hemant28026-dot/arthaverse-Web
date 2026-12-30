@@ -129,7 +129,7 @@ export function EnquiryForm({ kind = "loan", defaultLoanType = "", sourcePage, t
   const field = "h-12 text-base bg-background";
 
   return (
-    <form onSubmit={onSubmit} noValidate className="rounded-2xl border border-border bg-card p-6 shadow-elegant md:p-8">
+    <form onSubmit={onSubmit} noValidate className="rounded-2xl border border-border bg-card p-4 shadow-elegant sm:p-6 md:p-8">
       <h3 className="text-2xl font-semibold text-primary">
         {title ?? (kind === "credit_score" ? "Request Credit Score Assistance" : "Submit an Enquiry")}
       </h3>

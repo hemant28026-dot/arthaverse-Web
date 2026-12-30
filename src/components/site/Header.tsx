@@ -131,34 +131,42 @@ export function Header() {
           </Button>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" size="icon-lg" className="xl:hidden" aria-label="Open menu">
+              <Button variant="outline" size="icon-lg" className="xl:hidden" aria-label={open ? "Close menu" : "Open menu"}>
                 <Menu aria-hidden />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[88vw] max-w-sm overflow-y-auto p-6">
               <SheetTitle className="font-display text-xl text-primary">Menu</SheetTitle>
-              <nav aria-label="Mobile" className="mt-4 flex flex-col text-lg">
-                <Link to="/" onClick={close} className="border-b border-border py-3 font-medium">
+              <nav aria-label="Mobile" className="mt-4 flex flex-col text-base">
+                <Link to="/" onClick={close} className="flex min-h-12 items-center border-b border-border py-3 font-medium">
                   Home
                 </Link>
-                <Link to="/about" onClick={close} className="border-b border-border py-3 font-medium">
+                <Link to="/about" onClick={close} className="flex min-h-12 items-center border-b border-border py-3 font-medium">
                   About Us
                 </Link>
-                <p className="pt-4 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Loan Services</p>
-                {LOANS.map((l) => (
-                  <Link key={l.slug} to="/loan-services/$slug" params={{ slug: l.slug }} onClick={close} className="py-2">
-                    {l.name}
-                  </Link>
-                ))}
-                <p className="pt-4 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Financial Tools</p>
-                {TOOLS.map((t) => (
-                  <Link key={t.to} to={t.to} onClick={close} className="py-2">
-                    {t.label}
-                  </Link>
-                ))}
-                <div className="mt-3 border-t border-border" />
+                <details className="group border-b border-border">
+                  <summary className="flex min-h-12 list-none cursor-pointer items-center justify-between font-semibold text-primary [&::-webkit-details-marker]:hidden">Loan Services <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /></summary>
+                  <div className="pb-2 pl-3">
+                    {LOANS.map((l) => (
+                      <Link key={l.slug} to="/loan-services/$slug" params={{ slug: l.slug }} onClick={close} className="flex min-h-12 items-center py-2">
+                        {l.name}
+                      </Link>
+                    ))}
+                    <Link to="/loan-services" onClick={close} className="flex min-h-12 items-center font-semibold text-primary">All Loan Services</Link>
+                  </div>
+                </details>
+                <details className="group border-b border-border">
+                  <summary className="flex min-h-12 list-none cursor-pointer items-center justify-between font-semibold text-primary [&::-webkit-details-marker]:hidden">Financial Tools <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /></summary>
+                  <div className="pb-2 pl-3">
+                    {TOOLS.map((t) => (
+                      <Link key={t.to} to={t.to} onClick={close} className="flex min-h-12 items-center py-2">
+                        {t.label}
+                      </Link>
+                    ))}
+                  </div>
+                </details>
                 {LINKS.slice(1).map((l) => (
-                  <Link key={l.to} to={l.to} onClick={close} className="border-b border-border py-3 font-medium">
+                  <Link key={l.to} to={l.to} onClick={close} className="flex min-h-12 items-center border-b border-border py-3 font-medium">
                     {l.label}
                   </Link>
                 ))}

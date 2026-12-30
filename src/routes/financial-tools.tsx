@@ -14,7 +14,7 @@ export const Route = createFileRoute("/financial-tools")({
 const TOOLS = [
   { to: "/emi-calculator", icon: Calculator, title: "EMI Calculator", text: "Estimate your monthly instalment, total interest and total repayment for a loan." },
   { to: "/loan-eligibility", icon: Gauge, title: "Loan Eligibility Estimator", text: "Get an indicative idea of the loan amount your income may support." },
-  { to: "/credit-score", icon: ShieldCheck, title: "Credit Score Assistance", text: "Understand your credit score and request guidance from our team.", action: "Open Tool" },
+  { to: "/credit-score", icon: ShieldCheck, title: "Credit Score Assistance", text: "Understand your credit score and request guidance from our team." },
   { to: "/loan-affordability-calculator", icon: CircleDollarSign, title: "Loan Affordability Calculator", text: "Estimate a comfortable loan amount from your income, existing EMIs, expenses, rate and tenure." },
   { to: "/balance-transfer-analyzer", icon: ArrowLeftRight, title: "Balance Transfer Analyzer", text: "Compare your current loan with a proposed transfer, including charges, savings and break-even." },
   { to: "/prepayment-calculator", icon: TrendingDown, title: "Prepayment Calculator", text: "See how lump-sum and recurring extra payments may reduce interest and loan tenure." },
@@ -34,7 +34,7 @@ function Tools() {
               <h2 className="mt-5 min-h-14 text-xl leading-tight font-semibold text-primary md:text-2xl">{t.title}</h2>
               <p className="mt-2 flex-1 leading-relaxed text-muted-foreground">{t.text}</p>
               <span className="mt-auto inline-flex items-center gap-2 pt-6 font-semibold text-primary">
-                {"action" in t ? t.action : "Open Calculator"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                Open Calculator <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </span>
             </Link>
           ))}

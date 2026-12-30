@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -25,10 +26,22 @@ const STATUS: Record<string, string> = { active: "Active", expired: "Expired", d
 
 function Schemes() {
   const { schemes, error } = Route.useLoaderData();
+  const [category, setCategory] = useState("All");
+  const categories = ["All", ...new Set(schemes.map((scheme) => scheme.category))];
+  const visibleSchemes = category === "All" ? schemes : schemes.filter((scheme) => scheme.category === category);
   return (
     <SiteLayout>
       <PageHero eyebrow="Government schemes" title="Government schemes and financial offers" intro="Schemes are listed only with their official source and the date we last checked them. Not every applicant qualifies, and acceptance is decided by the scheme authority or lender." />
       <Section>
+        {!error && schemes.length > 0 && (
+          <div className="mb-7 -mx-1 flex gap-2 overflow-x-auto overscroll-x-contain px-1 pb-2 [scrollbar-width:thin]" aria-label="Filter schemes by category">
+            {categories.map((item) => (
+              <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${category === item ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card text-foreground hover:border-gold"}`}>
+                {item}
+              </button>
+            ))}
+          </div>
+        )}
         {error ? (
           <p role="alert" className="font-semibold text-destructive">Schemes could not be loaded right now. Please try again shortly.</p>
         ) : schemes.length === 0 ? (
@@ -38,7 +51,7 @@ function Schemes() {
           </div>
         ) : (
           <div className="space-y-6">
-            {schemes.map((s) => {
+            {visibleSchemes.map((s) => {
               const parts = [
                 ["Detailed explanation", s.details],
                 ["Eligibility criteria", s.eligibility],
@@ -48,7 +61,7 @@ function Schemes() {
                 ["Applicable conditions", s.conditions],
               ].filter((x): x is [string, string] => Boolean(x[1]));
               return (
-                <article key={s.id} className="rounded-2xl border border-border bg-card p-6 md:p-8">
+                <article key={s.id} className="rounded-2xl border border-border bg-card p-4 sm:p-6 md:p-8">
                   <div className="flex flex-wrap items-center gap-3">
                     <Badge variant="secondary">{s.category}</Badge>
                     <Badge variant={s.scheme_status === "active" ? "default" : "destructive"}>Status: {STATUS[s.scheme_status] ?? s.scheme_status}</Badge>
@@ -67,7 +80,7 @@ function Schemes() {
                   )}
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
                     <p>Published {formatDate(s.published_at)} · Last updated {formatDate(s.updated_at)}</p>
-                    <a href={s.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-base font-semibold text-primary hover:underline">
+                    <a href={s.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-base font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                       Official source{s.source_name ? `: ${s.source_name}` : ""} <ExternalLink className="size-4" aria-hidden />
                     </a>
                   </div>

@@ -342,12 +342,10 @@ function HeroCoin({
   const backLoan = backIndex >= 0 ? (HERO_LOANS[backIndex] ?? null) : null;
   const frontTitle = frontLoan ? frontLoan[language] : language === "en" ? "A" : "अ";
   const backTitle = backLoan ? backLoan[language] : language === "en" ? "A" : "अ";
-  const changeHint = language === "en" ? "Tap to change loan" : "कर्जाचा पर्याय बदलण्यासाठी स्पर्श करा";
-  const touchHint = language === "en" ? "Touch the coin" : "नाण्याला स्पर्श करा";
   const loan = loanIndex >= 0 ? (HERO_LOANS[loanIndex] ?? null) : null;
   const accessibleName = loan
-    ? (language === "en" ? `Select next loan. Current: ${loan.en}` : `पुढील कर्ज निवडा. सध्याचा पर्याय: ${loan.mr}`)
-    : language === "en" ? "Touch the coin to explore loan options" : "कर्जाचे पर्याय पाहण्यासाठी नाण्याला स्पर्श करा";
+    ? (language === "en" ? `Change loan. Current: ${loan.en}` : `कर्ज बदला. सध्याचा पर्याय: ${loan.mr}`)
+    : language === "en" ? "Change loan" : "कर्ज बदला";
 
   return (
     <div className="flex flex-col items-center">
@@ -367,7 +365,6 @@ function HeroCoin({
             className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-7 text-center text-[#fff6d8] [backface-visibility:hidden] [-webkit-backface-visibility:hidden]"
           >
             <span className="font-display text-6xl font-semibold leading-none sm:text-7xl">{frontTitle}</span>
-            <span className="mt-4 text-xs font-semibold tracking-[0.16em] uppercase sm:text-sm">{frontLoan ? changeHint : touchHint}</span>
           </span>
           <span
             aria-hidden={!showingBack}
@@ -375,7 +372,6 @@ function HeroCoin({
             className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-7 text-center text-[#fff6d8] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [transform:rotateY(180deg)]"
           >
             <span className="font-display text-3xl leading-tight font-semibold sm:text-4xl">{backTitle}</span>
-            <span className="mt-4 text-xs font-semibold tracking-[0.16em] uppercase sm:text-sm">{backLoan ? changeHint : touchHint}</span>
           </span>
         </span>
       </button>

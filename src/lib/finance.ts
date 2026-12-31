@@ -27,8 +27,10 @@ export function calculateEmi(principal: number, annualRatePct: number, months: n
   if (annualRatePct < 0 || annualRatePct > MAX_RATE) return null;
   if (months < 1 || months > MAX_MONTHS || !Number.isInteger(months)) return null;
   const r = annualRatePct / 12 / 100;
+  const growth = Math.pow(1 + r, months);
   const emi =
-    r === 0 ? principal / months : (principal * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+    r === 0 || growth === 1 ? principal / months : (principal * r * growth) / (growth - 1);
+  if (!Number.isFinite(emi)) return null;
   const totalPayable = emi * months;
   return { emi, totalPayable, totalInterest: totalPayable - principal, principal, months };
 }
@@ -66,10 +68,12 @@ export function estimateEligibility(input: {
   const incomeShare = INCOME_SHARE_FOR_EMI[employmentType] ?? 0.4;
   const affordableEmi = Math.max(0, monthlyIncome * incomeShare - existingEmis);
   const r = annualRatePct / 12 / 100;
+  const growth = Math.pow(1 + r, months);
   const indicativeAmount =
-    r === 0
+    r === 0 || growth === 1
       ? affordableEmi * months
-      : (affordableEmi * (Math.pow(1 + r, months) - 1)) / (r * Math.pow(1 + r, months));
+      : (affordableEmi * (growth - 1)) / (r * growth);
+  if (!Number.isFinite(indicativeAmount)) return null;
   return { affordableEmi, indicativeAmount, incomeShare };
 }
 

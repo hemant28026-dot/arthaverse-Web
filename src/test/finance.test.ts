@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateEmi, formatINR, normaliseIndianMobile, toMonths } from "@/lib/finance";
+import { calculateEmi, estimateEligibility, formatINR, normaliseIndianMobile, toMonths } from "@/lib/finance";
 
 describe("EMI calculator", () => {
   it("uses the reducing-balance formula", () => {
@@ -19,6 +19,9 @@ describe("EMI calculator", () => {
     expect(calculateEmi(1e15, 10, 12)).toBeNull();
     expect(calculateEmi(Number.NaN, 10, 12)).toBeNull();
   });
+  it("returns finite results for rates too small to represent in the annuity denominator", () => {
+    expect(calculateEmi(120000, 1e-300, 12)?.emi).toBeCloseTo(10000, 5);
+  });
   it("converts years to months", () => {
     expect(toMonths(20, "years")).toBe(240);
     expect(toMonths(18, "months")).toBe(18);
@@ -26,6 +29,44 @@ describe("EMI calculator", () => {
   it("formats rupees the Indian way", () => {
     expect(formatINR(500000)).toBe("₹5,00,000");
     expect(formatINR(10000000)).toBe("₹1,00,00,000");
+  });
+});
+
+describe("loan eligibility", () => {
+  it("handles zero and numerically tiny rates without invalid results", () => {
+    const zeroRate = estimateEligibility({
+      monthlyIncome: 60000,
+      existingEmis: 0,
+      annualRatePct: 0,
+      months: 120,
+      employmentType: "Salaried",
+    });
+    const tinyRate = estimateEligibility({
+      monthlyIncome: 60000,
+      existingEmis: 0,
+      annualRatePct: 1e-300,
+      months: 120,
+      employmentType: "Salaried",
+    });
+    expect(zeroRate?.indicativeAmount).toBe(3_600_000);
+    expect(tinyRate?.indicativeAmount).toBe(3_600_000);
+  });
+
+  it("rejects invalid eligibility inputs", () => {
+    expect(estimateEligibility({
+      monthlyIncome: 60000,
+      existingEmis: -1,
+      annualRatePct: 10,
+      months: 120,
+      employmentType: "Salaried",
+    })).toBeNull();
+    expect(estimateEligibility({
+      monthlyIncome: 60000,
+      existingEmis: 0,
+      annualRatePct: 10,
+      months: 0,
+      employmentType: "Salaried",
+    })).toBeNull();
   });
 });
 

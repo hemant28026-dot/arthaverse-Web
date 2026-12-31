@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CtaBand, DisclaimerNote, PageHero, Section, SectionHeading } from "@/components/site/blocks";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { estimateEligibility, formatINR } from "@/lib/finance";
+import { MAX_AMOUNT, MAX_MONTHS, MAX_RATE, estimateEligibility, formatINR } from "@/lib/finance";
 import { EMPLOYMENT_TYPES, LOAN_TYPES, seo } from "@/lib/site";
 
 export const Route = createFileRoute("/loan-eligibility")({
@@ -21,13 +21,20 @@ const DEFAULTS = { income: "60000", emis: "0", rate: "10", years: "10", employme
 
 function Page() {
   const [v, setV] = useState(DEFAULTS);
-  const filled = [v.income, v.emis, v.rate, v.years].every((x) => x !== "");
-  const result = filled
+  const income = Number(v.income);
+  const emis = Number(v.emis);
+  const rate = Number(v.rate);
+  const years = Number(v.years);
+  const valid = [v.income, v.emis, v.rate, v.years].every((x) => x.trim() !== "") &&
+    [income, emis, rate, years].every(Number.isFinite) &&
+    income > 0 && income <= MAX_AMOUNT && emis >= 0 &&
+    rate >= 0 && rate <= MAX_RATE && years >= 1 && years <= MAX_MONTHS / 12;
+  const result = valid
     ? estimateEligibility({
-        monthlyIncome: Number(v.income),
-        existingEmis: Number(v.emis),
-        annualRatePct: Number(v.rate),
-        months: Math.round(Number(v.years) * 12),
+        monthlyIncome: income,
+        existingEmis: emis,
+        annualRatePct: rate,
+        months: Math.round(years * 12),
         employmentType: v.employment,
       })
     : null;
@@ -55,7 +62,7 @@ function Page() {
             </div>
             <div>
               <Label htmlFor="el-income">Monthly income (₹)</Label>
-              <Input id="el-income" type="number" min={0} inputMode="numeric" className={field} value={v.income} onChange={(e) => set("income")(e.target.value)} />
+              <Input id="el-income" type="number" min={0} max={MAX_AMOUNT} inputMode="numeric" className={field} value={v.income} onChange={(e) => set("income")(e.target.value)} />
             </div>
             <div>
               <Label htmlFor="el-emis">Existing monthly EMIs (₹)</Label>
@@ -63,7 +70,7 @@ function Page() {
             </div>
             <div>
               <Label htmlFor="el-rate">Approximate interest rate (%)</Label>
-              <Input id="el-rate" type="number" min={0} step="0.1" inputMode="decimal" className={field} value={v.rate} onChange={(e) => set("rate")(e.target.value)} />
+              <Input id="el-rate" type="number" min={0} max={MAX_RATE} step="0.1" inputMode="decimal" className={field} value={v.rate} onChange={(e) => set("rate")(e.target.value)} />
             </div>
             <div>
               <Label htmlFor="el-years">Preferred tenure (years)</Label>

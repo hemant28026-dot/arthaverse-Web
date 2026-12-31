@@ -63,7 +63,7 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
             <Label htmlFor="emi-amount">Loan amount (₹)</Label>
             <Input id="emi-amount" type="number" min={0} max={MAX_AMOUNT} inputMode="numeric" className="h-11 w-44 text-right text-base" value={v.amount} onChange={num("amount")} />
           </div>
-          <Slider className="mt-4" aria-label="Loan amount" min={50000} max={20000000} step={50000} value={[Math.min(Math.max(amount || 0, 50000), 20000000)]} onValueChange={(x) => setV((s) => ({ ...s, amount: String(x[0] ?? 0) }))} />
+          <Slider className="mt-4" aria-label="Loan amount" min={0} max={MAX_AMOUNT} step={50000} value={[Math.min(Math.max(amount || 0, 0), MAX_AMOUNT)]} onValueChange={(x) => setV((s) => ({ ...s, amount: String(x[0] ?? 0) }))} />
           <p className="mt-1 text-sm text-muted-foreground">{amount > 0 ? formatINR(amount) : "—"}</p>
         </div>
         <div>
@@ -71,7 +71,7 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
             <Label htmlFor="emi-rate">Annual interest rate (%)</Label>
             <Input id="emi-rate" type="number" min={0} max={MAX_RATE} step="0.05" inputMode="decimal" className="h-11 w-44 text-right text-base" value={v.rate} onChange={num("rate")} />
           </div>
-          <Slider className="mt-4" aria-label="Annual interest rate" min={0} max={30} step={0.05} value={[Math.min(Math.max(rate || 0, 0), 30)]} onValueChange={(x) => setV((s) => ({ ...s, rate: String(x[0] ?? 0) }))} />
+          <Slider className="mt-4" aria-label="Annual interest rate" min={0} max={MAX_RATE} step={0.05} value={[Math.min(Math.max(rate || 0, 0), MAX_RATE)]} onValueChange={(x) => setV((s) => ({ ...s, rate: String(x[0] ?? 0) }))} />
         </div>
         <div>
           <div className="flex flex-wrap items-end justify-between gap-3">

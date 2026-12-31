@@ -147,9 +147,12 @@ export function LoanAffordabilityCalculator() {
   const months = Math.round(values.years * 12);
   const affordableEmi = valid ? Math.max(0, Math.min(values.income * 0.5 - values.emis, values.income - values.expenses - values.emis)) : 0;
   const monthlyRate = values.rate / 1200;
-  const affordableAmount = !valid || affordableEmi <= 0 ? 0 : monthlyRate === 0
-    ? affordableEmi * months
-    : affordableEmi * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
+  const growth = Math.pow(1 + monthlyRate, months);
+  const affordableAmount = !valid || affordableEmi <= 0
+    ? 0
+    : monthlyRate === 0 || growth === 1
+      ? affordableEmi * months
+      : affordableEmi * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
   const expenses = valid ? values.expenses : 0;
   const existingEmis = valid ? values.emis : 0;
   const leftover = valid ? Math.max(0, values.income - expenses - existingEmis - affordableEmi) : 0;
@@ -195,11 +198,12 @@ export function BalanceTransferAnalyzer() {
   const values = Object.fromEntries(Object.entries(v).map(([key, value]) => [key, Number(value)])) as Record<keyof typeof TRANSFER_DEFAULTS, number>;
   const valid = Object.values(v).every((value) => value.trim() !== "" && Number.isFinite(Number(value))) &&
     values.principal >= 10_000 && values.principal <= 100_000_000 && values.currentRate >= 0 && values.currentRate <= 50 &&
-    values.newRate >= 0 && values.newRate <= 50 && values.years > 0 && values.years <= 40 && values.charges >= 0 && values.charges <= values.principal;
+    values.newRate >= 0 && values.newRate <= 50 && values.years >= 1 && values.years <= 40 && values.charges >= 0 && values.charges <= values.principal;
   const months = Math.round(values.years * 12);
   const payment = (ratePct: number) => {
     const rate = ratePct / 1200;
-    return rate === 0 ? values.principal / months : values.principal * rate * Math.pow(1 + rate, months) / (Math.pow(1 + rate, months) - 1);
+    const growth = Math.pow(1 + rate, months);
+    return rate === 0 || growth === 1 ? values.principal / months : values.principal * rate * growth / (growth - 1);
   };
   const currentEmi = valid ? payment(values.currentRate) : 0;
   const newEmi = valid ? payment(values.newRate) : 0;
@@ -266,7 +270,8 @@ export function PrepaymentCalculator() {
     values.extra >= 0 && values.extra <= 1_000_000;
   const months = Math.round(values.years * 12);
   const rate = values.rate / 1200;
-  const emi = !valid ? 0 : rate === 0 ? values.principal / months : values.principal * rate * Math.pow(1 + rate, months) / (Math.pow(1 + rate, months) - 1);
+  const growth = Math.pow(1 + rate, months);
+  const emi = !valid ? 0 : rate === 0 || growth === 1 ? values.principal / months : values.principal * rate * growth / (growth - 1);
   const baseline = valid ? simulateRepayment(values.principal, values.rate, emi) : { interest: 0, months: 0, balanceAfterYear: 0 };
   const accelerated = valid ? simulateRepayment(values.principal, values.rate, emi, values.lumpSum, values.extra) : baseline;
   const interestSaved = baseline.interest - accelerated.interest;
@@ -291,7 +296,7 @@ export function PrepaymentCalculator() {
       <NumberField id="pre-rate" label="Interest rate" value={v.rate} onChange={set("rate")} min={0} max={50} step={0.1} unit="% p.a." />
       <NumberField id="pre-years" label="Remaining tenure" value={v.years} onChange={set("years")} min={1} max={40} unit="years" />
       <NumberField id="pre-lump" label="Lump-sum prepayment" value={v.lumpSum} onChange={set("lumpSum")} min={0} max={50_000_000} step={10000} />
-      <NumberField id="pre-extra" label="Monthly extra payment" value={v.extra} onChange={set("extra")} min={0} max={500_000} step={1000} />
+      <NumberField id="pre-extra" label="Monthly extra payment" value={v.extra} onChange={set("extra")} min={0} max={1_000_000} step={1000} />
     </CalculatorFrame>
   );
 }

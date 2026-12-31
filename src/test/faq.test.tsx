@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { FaqList } from "@/components/site/blocks";
 
 describe("FAQ flip cards", () => {
@@ -31,7 +31,6 @@ describe("FAQ flip cards", () => {
   });
 
   it("keeps directional transitions in sync across alternating swipes and wraparound", async () => {
-    vi.useFakeTimers();
     const container = document.createElement("div");
     document.body.append(container);
     const root = createRoot(container);
@@ -40,24 +39,32 @@ describe("FAQ flip cards", () => {
     const cards = () => Array.from(container.querySelectorAll<HTMLElement>("[aria-roledescription='slide']"));
     const counter = () => container.querySelector("[aria-live='polite']")?.textContent;
     const button = (name: string) => Array.from(container.querySelectorAll("button")).find((element) => element.textContent?.trim() === name);
+    const transitionEnd = (index: number) => {
+      const event = new Event("transitionend", { bubbles: true });
+      Object.defineProperty(event, "propertyName", { value: "transform" });
+      cards()[index]?.dispatchEvent(event);
+    };
     const pointer = (type: string, x: number, time: number) => {
       const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 0 });
       Object.defineProperties(event, { pointerId: { value: 7 }, pointerType: { value: "touch" }, timeStamp: { value: time } });
       return event;
     };
-    const finish = async (incomingIndex: number, expectedCount: string) => {
-      await act(async () => { await vi.advanceTimersByTimeAsync(340); });
+    const finish = async (outgoingIndex: number, incomingIndex: number, expectedCount: string) => {
+      await act(async () => transitionEnd(outgoingIndex));
       expect(cards()[incomingIndex]?.getAttribute("aria-hidden")).toBe("false");
       expect(counter()).toBe(expectedCount);
-      await act(async () => { await vi.advanceTimersByTimeAsync(340); });
+      await act(async () => transitionEnd(incomingIndex));
       expect(cards()[incomingIndex]?.style.transform).not.toContain("vw");
     };
     const clickAndCheck = async (name: string, from: number, to: number, fromSide: string, outSide: string, expectedCount: string) => {
       await act(async () => button(name)?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
       expect(cards()[from]?.style.transform).toContain(outSide);
       expect(cards()[to]?.style.transform).toContain(fromSide);
+      expect(cards()[to]?.querySelector("h3")?.classList.contains("invisible")).toBe(true);
+      expect(cards().filter((_, index) => index !== from && index !== to).every((card) => card.style.opacity === "0")).toBe(true);
       expect(counter()).not.toBe(expectedCount);
-      await finish(to, expectedCount);
+      await finish(from, to, expectedCount);
+      expect(cards()[to]?.querySelector("h3")?.classList.contains("invisible")).toBe(false);
     };
 
     await clickAndCheck("Next", 0, 1, "115vw", "-115vw", "2 of 6");
@@ -74,19 +81,18 @@ describe("FAQ flip cards", () => {
         cards()[0]?.dispatchEvent(pointer("pointerup", 150, 60));
       });
       expect(cards()[0]?.style.transform).toContain("-115vw");
-      await finish(1, "2 of 6");
+      await finish(0, 1, "2 of 6");
       await act(async () => {
         cards()[1]?.dispatchEvent(pointer("pointerdown", 120, 100));
         cards()[1]?.dispatchEvent(pointer("pointermove", 220, 140));
         cards()[1]?.dispatchEvent(pointer("pointerup", 220, 160));
       });
       expect(cards()[1]?.style.transform).toContain("115vw");
-      await finish(0, "1 of 6");
+      await finish(1, 0, "1 of 6");
     }
     window.innerWidth = originalWidth;
 
     await act(async () => root.unmount());
     container.remove();
-    vi.useRealTimers();
   });
 });

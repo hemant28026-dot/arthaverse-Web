@@ -1,10 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BadgeCheck, Calculator, ClipboardList, FileCheck2, FileText, Gauge, Handshake, LayoutGrid, MessagesSquare, Search, Send, Smartphone, Wallet, Waypoints } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, BadgeCheck, Calculator, ClipboardList, FileCheck2, FileText, Gauge, Handshake, LayoutGrid, MessagesSquare, Search, Send, Smartphone, TrendingDown, Wallet, Waypoints } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import { ContactButtons, CtaBand, DisclaimerNote, FaqList, Section, SectionHeading } from "@/components/site/blocks";
-import { EmiCalculator } from "@/components/site/EmiCalculator";
 import { LoanCard } from "@/components/site/LoanCard";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { FAQS } from "@/lib/faqs";
@@ -20,9 +18,228 @@ export const Route = createFileRoute("/")({
       "Explore home, personal, business and other loan options, calculate your EMI and get step-by-step assistance from Arthaverse Financial Services, a Direct Selling Agent.",
     ),
   }),
-  loader: () => listPosts({ data: { limit: 3, page: 1 } }),
+  loader: () => listPosts({ data: { limit: 1000, page: 1 } }),
   component: Index,
 });
+
+type HomepagePost = Awaited<ReturnType<typeof listPosts>>["posts"][number];
+type KnowledgeLanguage = "en" | "mr";
+
+const KNOWLEDGE_LABELS: Record<KnowledgeLanguage, {
+  articles: string;
+  previous: string;
+  next: string;
+  source: string;
+  readMore: string;
+  of: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  categories: Record<string, string>;
+}> = {
+  en: {
+    articles: "Knowledge centre articles",
+    previous: "Previous articles",
+    next: "Next articles",
+    source: "Source:",
+    readMore: "Read more",
+    of: "of",
+    emptyTitle: "Articles are on their way.",
+    emptyDescription: "Our team publishes only verified information with its source and date. New articles will appear here as soon as they are published.",
+    categories: {},
+  },
+  mr: {
+    articles: "आर्थिक माहिती केंद्रातील लेख",
+    previous: "मागील लेख",
+    next: "पुढील लेख",
+    source: "स्रोत:",
+    readMore: "पुढे वाचा",
+    of: "पैकी",
+    emptyTitle: "लेख लवकरच उपलब्ध होतील.",
+    emptyDescription: "आमची टीम स्रोत आणि तारखेसह पडताळलेली माहिती प्रकाशित करते. नवीन लेख प्रकाशित झाल्यावर येथे दिसतील.",
+    categories: {
+      "Home Loans": "गृहकर्ज",
+      "Personal Loans": "वैयक्तिक कर्ज",
+      "Business Loans": "व्यवसाय कर्ज",
+      "Credit Score and CIBIL": "क्रेडिट स्कोअर आणि CIBIL",
+      "RBI Updates": "RBI अद्यतने",
+      "Government Schemes": "सरकारी योजना",
+      "Loan Application Tips": "कर्ज अर्ज टिप्स",
+      "Financial Literacy": "आर्थिक साक्षरता",
+      "Balance Transfers": "कर्ज हस्तांतरण",
+    },
+  },
+};
+
+const KNOWLEDGE_PASTELS = ["#e7edf5", "#f5e9df", "#e6efe8", "#f0e8f2", "#f5efd9"];
+const KNOWLEDGE_CATEGORY_PASTELS: Record<string, string> = {
+  "Home Loans": "#e7edf5",
+  "Personal Loans": "#f5e9df",
+  "Business Loans": "#e6efe8",
+  "Credit Score and CIBIL": "#f0e8f2",
+  "RBI Updates": "#f5efd9",
+  "Government Schemes": "#e7edf5",
+  "Loan Application Tips": "#f5e9df",
+  "Financial Literacy": "#e6efe8",
+  "Balance Transfers": "#f0e8f2",
+};
+
+function KnowledgeCentre({ posts, language }: { posts: HomepagePost[]; language: KnowledgeLanguage }) {
+  const labels = KNOWLEDGE_LABELS[language];
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [entered, setEntered] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setEntered(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setEntered(true);
+      observer.disconnect();
+    }, { threshold: 0.12 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const scrollToArticle = (index: number) => {
+    const track = trackRef.current;
+    const card = track?.querySelector<HTMLElement>(`[data-knowledge-index="${index}"]`);
+    if (!track || !card) return;
+    const distance = card.getBoundingClientRect().left - track.getBoundingClientRect().left;
+    track.scrollTo({
+      left: track.scrollLeft + distance,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  };
+
+  const onTrackScroll = (track: HTMLDivElement) => {
+    const cards = track.querySelectorAll<HTMLElement>("[data-knowledge-index]");
+    if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 1) {
+      setActiveIndex(Math.max(0, cards.length - 1));
+      return;
+    }
+    const trackLeft = track.getBoundingClientRect().left;
+    let nearestIndex = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    cards.forEach((card, index) => {
+      const distance = Math.abs(card.getBoundingClientRect().left - trackLeft);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+    setActiveIndex(nearestIndex);
+  };
+
+  return (
+    <div ref={sectionRef}>
+      <div className="flex items-end justify-between gap-5">
+        <SectionHeading eyebrow="Knowledge centre" title="Latest financial news and updates" />
+        {posts.length > 1 && (
+          <div className="mb-10 hidden shrink-0 items-center gap-2 sm:flex">
+            <button
+              type="button"
+              aria-label={labels.previous}
+              disabled={activeIndex === 0}
+              onClick={() => scrollToArticle(Math.max(0, activeIndex - 1))}
+              className="grid size-11 place-items-center rounded-full border border-primary/15 bg-card text-primary shadow-sm transition-colors hover:border-gold hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label={labels.next}
+              disabled={activeIndex >= posts.length - 1}
+              onClick={() => scrollToArticle(Math.min(posts.length - 1, activeIndex + 1))}
+              className="grid size-11 place-items-center rounded-full border border-primary/15 bg-card text-primary shadow-sm transition-colors hover:border-gold hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <ArrowRight className="size-4" aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+      {posts.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-input bg-card p-8 text-center">
+          <p className="font-semibold text-primary">{labels.emptyTitle}</p>
+          <p className="mt-2 text-muted-foreground">{labels.emptyDescription}</p>
+        </div>
+      ) : (
+        <>
+          <div
+            ref={trackRef}
+            role="region"
+            aria-label={labels.articles}
+            aria-roledescription="carousel"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === "ArrowLeft" && activeIndex > 0) {
+                event.preventDefault();
+                scrollToArticle(activeIndex - 1);
+              } else if (event.key === "ArrowRight" && activeIndex < posts.length - 1) {
+                event.preventDefault();
+                scrollToArticle(activeIndex + 1);
+              }
+            }}
+            onScroll={(event) => onTrackScroll(event.currentTarget)}
+            className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:gap-5 sm:px-0"
+          >
+            {posts.map((post, index) => (
+              <article
+                key={post.id}
+                data-knowledge-index={index}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${index + 1} ${labels.of} ${posts.length}`}
+                className={`flex min-h-[23rem] w-[80vw] max-w-[22rem] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-primary/10 bg-white shadow-[0_12px_30px_rgba(27,39,55,0.08)] motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-[0_18px_38px_rgba(27,39,55,0.13)] md:w-[calc((100%_-_1.25rem)_/_2)] md:max-w-none xl:w-[calc((100%_-_2.5rem)_/_3)] ${entered ? "knowledge-card-enter" : ""}`}
+                style={{ animationDelay: `${Math.min(index, 7) * 55}ms` }}
+              >
+                <div
+                  className="flex min-h-24 items-center px-5 py-5 sm:px-6"
+                  style={{ backgroundColor: KNOWLEDGE_CATEGORY_PASTELS[post.category] ?? KNOWLEDGE_PASTELS[index % KNOWLEDGE_PASTELS.length] }}
+                >
+                  <p className="font-sans text-sm font-semibold tracking-wide text-primary sm:text-base">
+                    {labels.categories[post.category] ?? post.category}
+                  </p>
+                </div>
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <h3 className="font-display text-xl leading-snug font-semibold text-primary sm:text-[1.35rem]">
+                    {post.title}
+                  </h3>
+                  <p className="mt-3 flex-1 text-[0.95rem] leading-relaxed text-muted-foreground">{post.excerpt}</p>
+                  <div className="mt-5 space-y-2 text-sm leading-relaxed text-muted-foreground">
+                    <p>{formatDate(post.published_at)}</p>
+                    <p className="break-words">
+                      <span className="font-semibold text-primary">{labels.source}</span>{" "}
+                      {post.source_name ?? post.author ?? "Arthaverse"}
+                    </p>
+                  </div>
+                  <Link
+                    to="/financial-knowledge/$slug"
+                    params={{ slug: post.slug }}
+                    className="mt-4 inline-flex min-h-11 w-fit items-center gap-1 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  >
+                    {labels.readMore} <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+          {posts.length > 1 && (
+            <div className="mx-auto mt-5 h-1.5 w-28 overflow-hidden rounded-full bg-primary/10 sm:mt-6" role="progressbar" aria-label={labels.articles} aria-valuemin={1} aria-valuemax={posts.length} aria-valuenow={activeIndex + 1} aria-valuetext={`${activeIndex + 1} ${labels.of} ${posts.length}`}>
+              <span className="block h-full rounded-full bg-gold transition-[width] duration-300" style={{ width: `${((activeIndex + 1) / posts.length) * 100}%` }} />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 const WHY = [
   { icon: Handshake, title: "Customer-focused assistance", text: "We listen to your need first and guide you towards relevant loan categories." },
@@ -104,12 +321,33 @@ function HeroLanguageToggle({ language, onChange }: { language: HeroLanguage; on
   );
 }
 
-function HeroCoin({ language, loanIndex, flipped, onTap }: { language: HeroLanguage; loanIndex: number; flipped: boolean; onTap: () => void }) {
+function HeroCoin({
+  language,
+  loanIndex,
+  frontIndex,
+  backIndex,
+  showingBack,
+  flipping,
+  onTap,
+}: {
+  language: HeroLanguage;
+  loanIndex: number;
+  frontIndex: number;
+  backIndex: number;
+  showingBack: boolean;
+  flipping: boolean;
+  onTap: () => void;
+}) {
+  const frontLoan = frontIndex >= 0 ? (HERO_LOANS[frontIndex] ?? null) : null;
+  const backLoan = backIndex >= 0 ? (HERO_LOANS[backIndex] ?? null) : null;
+  const frontTitle = frontLoan ? frontLoan[language] : language === "en" ? "A" : "अ";
+  const backTitle = backLoan ? backLoan[language] : language === "en" ? "A" : "अ";
+  const changeHint = language === "en" ? "Tap to change loan" : "कर्जाचा पर्याय बदलण्यासाठी स्पर्श करा";
+  const touchHint = language === "en" ? "Touch the coin" : "नाण्याला स्पर्श करा";
   const loan = loanIndex >= 0 ? (HERO_LOANS[loanIndex] ?? null) : null;
-  const color = loan?.color ?? "#0d7358";
-  const title = loan ? loan[language] : language === "en" ? "A" : "अ";
-  const hint = loan ? (language === "en" ? "Tap to change loan" : "कर्जाचा पर्याय बदलण्यासाठी स्पर्श करा") : language === "en" ? "Touch the coin" : "नाण्याला स्पर्श करा";
-  const accessibleName = loan ? (language === "en" ? `Select next loan. Current: ${loan.en}` : `पुढील कर्ज निवडा. सध्याचा पर्याय: ${loan.mr}`) : language === "en" ? "Touch the coin to explore loan options" : "कर्जाचे पर्याय पाहण्यासाठी नाण्याला स्पर्श करा";
+  const accessibleName = loan
+    ? (language === "en" ? `Select next loan. Current: ${loan.en}` : `पुढील कर्ज निवडा. सध्याचा पर्याय: ${loan.mr}`)
+    : language === "en" ? "Touch the coin to explore loan options" : "कर्जाचे पर्याय पाहण्यासाठी नाण्याला स्पर्श करा";
 
   return (
     <div className="flex flex-col items-center">
@@ -118,17 +356,26 @@ function HeroCoin({ language, loanIndex, flipped, onTap }: { language: HeroLangu
         type="button"
         aria-label={accessibleName}
         aria-live="polite"
+        aria-disabled={flipping}
         onClick={onTap}
         className="arthaverse-coin-float relative aspect-square w-[min(300px,calc(100vw-2rem))] touch-manipulation rounded-full border-[8px] border-[#f1d174] bg-[#aa8539] p-[5px] shadow-[0_24px_55px_rgba(0,0,0,0.28),inset_0_0_0_2px_rgba(255,238,171,0.85)] motion-reduce:animate-none [perspective:1200px] sm:w-[340px] md:w-[380px] lg:w-[440px]"
       >
-        <span className={`relative block size-full rounded-full border-[3px] border-[#f7e5a0] shadow-[inset_0_5px_18px_rgba(255,255,255,0.22),inset_0_-10px_22px_rgba(0,0,0,0.2)] transition-transform duration-[1100ms] ease-in-out motion-reduce:transition-none [transform-style:preserve-3d] ${flipped ? "[transform:rotateY(180deg)]" : ""}`}>
-          <span style={{ backgroundColor: color }} className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-7 text-center text-[#fff6d8] transition-colors duration-[1100ms] ease-in-out motion-reduce:transition-none [backface-visibility:hidden]">
-            <span className="font-display text-6xl font-semibold leading-none sm:text-7xl">{title}</span>
-            <span className="mt-4 text-xs font-semibold tracking-[0.16em] uppercase sm:text-sm">{hint}</span>
+        <span className={`relative block size-full rounded-full border-[3px] border-[#f7e5a0] shadow-[inset_0_5px_18px_rgba(255,255,255,0.22),inset_0_-10px_22px_rgba(0,0,0,0.2)] transition-transform duration-1000 ease-in-out motion-reduce:transition-none [transform-style:preserve-3d] ${showingBack ? "[transform:rotateY(180deg)]" : ""}`}>
+          <span
+            aria-hidden={showingBack}
+            style={{ backgroundColor: frontLoan?.color ?? "#0d7358", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-7 text-center text-[#fff6d8] [backface-visibility:hidden] [-webkit-backface-visibility:hidden]"
+          >
+            <span className="font-display text-6xl font-semibold leading-none sm:text-7xl">{frontTitle}</span>
+            <span className="mt-4 text-xs font-semibold tracking-[0.16em] uppercase sm:text-sm">{frontLoan ? changeHint : touchHint}</span>
           </span>
-          <span style={{ backgroundColor: color }} className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-7 text-center text-[#fff6d8] transition-colors duration-[1100ms] ease-in-out motion-reduce:transition-none [backface-visibility:hidden] [transform:rotateY(180deg)]">
-            <span className="font-display text-3xl leading-tight font-semibold sm:text-4xl">{title}</span>
-            <span className="mt-4 text-xs font-semibold tracking-[0.16em] uppercase sm:text-sm">{hint}</span>
+          <span
+            aria-hidden={!showingBack}
+            style={{ backgroundColor: backLoan?.color ?? "#0d7358", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-7 text-center text-[#fff6d8] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [transform:rotateY(180deg)]"
+          >
+            <span className="font-display text-3xl leading-tight font-semibold sm:text-4xl">{backTitle}</span>
+            <span className="mt-4 text-xs font-semibold tracking-[0.16em] uppercase sm:text-sm">{backLoan ? changeHint : touchHint}</span>
           </span>
         </span>
       </button>
@@ -205,282 +452,182 @@ function WhyBenefits() {
   );
 }
 
-function LoanJourney() {
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const desktopPathRef = useRef<SVGPathElement>(null);
-  const mobilePathRef = useRef<SVGPathElement>(null);
-  const isMobileRef = useRef(false);
-  const [progress, setProgress] = useState(0);
-  const progressRef = useRef(0);
-  const [train, setTrain] = useState({ x: 0, y: 0, angle: 0 });
-  const [isMobile, setIsMobile] = useState(false);
-  const [selectedStep, setSelectedStep] = useState<number | null>(null);
+function LoanJourney({ language }: { language: HeroLanguage }) {
+  const [visibleSteps, setVisibleSteps] = useState<Set<number>>(() => new Set());
+  const [openStep, setOpenStep] = useState<number | null>(null);
+  const stepsRef = useRef<Array<HTMLElement | null>>([]);
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 767px)");
-    const updateLayout = () => {
-      isMobileRef.current = media.matches;
-      setIsMobile(media.matches);
-    };
-    updateLayout();
-    media.addEventListener("change", updateLayout);
-    return () => media.removeEventListener("change", updateLayout);
-  }, []);
-
-  useEffect(() => {
-    const element = timelineRef.current;
-    if (!element) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const moveTrain = (amount: number) => {
-      const path = isMobileRef.current ? mobilePathRef.current : desktopPathRef.current;
-      if (!path) return;
-      const length = path.getTotalLength();
-      const distance = amount * length;
-      const point = path.getPointAtLength(distance);
-      const next = path.getPointAtLength(Math.min(length, distance + 2));
-      setTrain({ x: point.x, y: point.y, angle: (Math.atan2(next.y - point.y, next.x - point.x) * 180) / Math.PI });
-    };
-    if (reducedMotion) {
-      progressRef.current = 1;
-      setProgress(1);
-      moveTrain(1);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setVisibleSteps(new Set(STEPS.map((_, index) => index)));
       return;
     }
-    let frame = 0;
-    const updateProgress = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = element.getBoundingClientRect();
-        const viewport = window.innerHeight;
-        const amount = Math.max(0, Math.min(1, (viewport * 0.8 - rect.top) / (rect.height + viewport * 0.6)));
-        const next = Math.max(progressRef.current, amount);
-        progressRef.current = next;
-        setProgress(next);
-        moveTrain(next);
+
+    const observer = new IntersectionObserver((entries) => {
+      const appeared = entries.filter((entry) => entry.isIntersecting);
+      if (!appeared.length) return;
+      setVisibleSteps((current) => {
+        const next = new Set(current);
+        appeared.forEach((entry) => next.add(Number((entry.target as HTMLElement).dataset["processStep"])));
+        return next;
       });
-    };
-    updateProgress();
-    window.addEventListener("scroll", updateProgress, { passive: true });
-    window.addEventListener("resize", updateProgress);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", updateProgress);
-      window.removeEventListener("resize", updateProgress);
-    };
-  }, [isMobile]);
+      appeared.forEach((entry) => observer.unobserve(entry.target));
+    }, { threshold: 0.18, rootMargin: "0px 0px -5% 0px" });
 
-  const desktopTrack = "M 166 32 H 834 C 900 32 900 212 834 212 H 166 C 100 212 100 393 166 393 H 834";
-  const mobileTrack = "M 20 22 V 900";
-  const selected = selectedStep === null ? null : (STEPS[selectedStep] ?? null);
-  const positions = [
-    "md:row-start-1 md:col-start-1", "md:row-start-1 md:col-start-2", "md:row-start-1 md:col-start-3",
-    "md:row-start-2 md:col-start-3", "md:row-start-2 md:col-start-2", "md:row-start-2 md:col-start-1",
-    "md:row-start-3 md:col-start-1", "md:row-start-3 md:col-start-2", "md:row-start-3 md:col-start-3",
-  ];
-
-  return (
-    <div className="mx-auto max-w-5xl">
-      <div ref={timelineRef} role="list" aria-label="Loan assistance process" className="relative grid grid-cols-1 py-3 md:grid-cols-3 md:auto-rows-[minmax(188px,auto)]">
-      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible md:block" viewBox="0 0 1000 564" preserveAspectRatio="none">
-        <path d={desktopTrack} fill="none" stroke="hsl(var(--gold))" strokeOpacity="0.24" strokeWidth="4" strokeLinecap="round" />
-        <path ref={desktopPathRef} d={desktopTrack} fill="none" pathLength="1" stroke="hsl(var(--gold))" strokeWidth="4" strokeLinecap="round" strokeDasharray="1" strokeDashoffset={1 - progress} />
-        <g transform={`translate(${train.x} ${train.y}) rotate(${train.angle})`} style={{ opacity: progress > 0 ? 1 : 0 }}>
-          <rect x="-17" y="-9" width="30" height="18" rx="5" fill="hsl(var(--primary))" stroke="hsl(var(--gold))" strokeWidth="2" />
-          <path d="M 13 -5 L 20 0 L 13 5 Z" fill="hsl(var(--gold))" />
-          <circle cx="-9" cy="10" r="2.5" fill="hsl(var(--gold))" /><circle cx="7" cy="10" r="2.5" fill="hsl(var(--gold))" />
-        </g>
-      </svg>
-      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-10 overflow-visible md:hidden" viewBox="0 0 40 1000" preserveAspectRatio="none">
-        <path d={mobileTrack} fill="none" stroke="hsl(var(--gold))" strokeOpacity="0.24" strokeWidth="4" strokeLinecap="round" />
-        <path ref={mobilePathRef} d={mobileTrack} fill="none" pathLength="1" stroke="hsl(var(--gold))" strokeWidth="4" strokeLinecap="round" strokeDasharray="1" strokeDashoffset={1 - progress} />
-        <g transform={`translate(${train.x} ${train.y}) rotate(${train.angle})`} style={{ opacity: progress > 0 ? 1 : 0 }}>
-          <rect x="-17" y="-9" width="30" height="18" rx="5" fill="hsl(var(--primary))" stroke="hsl(var(--gold))" strokeWidth="2" />
-          <path d="M 13 -5 L 20 0 L 13 5 Z" fill="hsl(var(--gold))" />
-          <circle cx="-9" cy="10" r="2.5" fill="hsl(var(--gold))" /><circle cx="7" cy="10" r="2.5" fill="hsl(var(--gold))" />
-        </g>
-      </svg>
-      {STEPS.map((step, index) => {
-        const arrived = progress >= index / (STEPS.length - 1);
-        return (
-          <div role="listitem" key={step.title} className={`relative z-10 grid min-h-40 grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-4 pb-5 last:pb-0 md:min-h-[188px] md:gap-x-4 md:pb-5 ${positions[index]}`}>
-            <button
-              type="button"
-              aria-label={`Station ${index + 1}: ${step.title}`}
-              aria-expanded={selectedStep === index}
-              aria-controls="loan-journey-details"
-              onClick={() => setSelectedStep(selectedStep === index ? null : index)}
-              className={`relative z-20 flex size-10 items-center justify-center rounded-full border-2 font-display text-lg font-semibold transition-all duration-500 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 md:mx-auto md:size-12 ${arrived && progress > 0 || selectedStep === index ? "scale-105 border-gold bg-primary text-gold shadow-[0_0_20px_rgba(204,166,89,0.42)]" : "border-gold/50 bg-card text-muted-foreground hover:border-gold hover:text-primary"}`}
-            >
-              {index + 1}
-            </button>
-            <div className={`rounded-xl border p-4 transition-all duration-500 motion-reduce:transition-none md:mx-1 md:p-4 ${arrived && progress > 0 ? "border-gold/45 bg-card shadow-[0_8px_24px_rgba(16,39,63,0.08)]" : "border-border bg-card/80"}`}>
-              <div className="flex items-start gap-2.5">
-                <step.icon className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-                <p className={`font-sans text-base font-semibold leading-snug transition-colors duration-500 motion-reduce:transition-none md:text-lg ${arrived && progress > 0 || selectedStep === index ? "text-primary" : "text-muted-foreground"}`}>{step.title}</p>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-      </div>
-      <div id="loan-journey-details" aria-live="polite" className={`relative z-10 mx-1 mt-1 overflow-hidden rounded-2xl border border-gold/45 bg-card shadow-[0_12px_32px_rgba(16,39,63,0.1)] transition-all duration-300 motion-reduce:transition-none ${selectedStep === null ? "max-h-0 -translate-y-1 border-transparent p-0 opacity-0" : "max-h-48 p-5 opacity-100 sm:p-6"}`}>
-        {selectedStep !== null && selected && (
-          <>
-            <p className="text-xs font-semibold tracking-[0.18em] text-warning uppercase">Station {selectedStep + 1}</p>
-            <h3 className="mt-1 font-sans text-lg font-semibold text-primary">{selected.title}</h3>
-            <p className="mt-2 text-[0.95rem] leading-relaxed text-muted-foreground">{selected.text}</p>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function MobileProcessJourney({ language }: { language: HeroLanguage }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [progress, setProgress] = useState(0);
-  const progressRef = useRef(0);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      progressRef.current = 1;
-      setProgress(1);
-      return;
-    }
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = el.getBoundingClientRect();
-        const amount = Math.max(0, Math.min(1, (window.innerHeight * 0.78 - rect.top) / (rect.height + window.innerHeight * 0.55)));
-        const next = Math.max(progressRef.current, amount);
-        progressRef.current = next;
-        setProgress(next);
-      });
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
-
-  return (
-    <div ref={ref} aria-label="Loan assistance process" className="relative isolate space-y-3 py-3 md:hidden">
-      <div aria-hidden className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2 bg-gold/25">
-        <span className="block w-full origin-top bg-gold transition-[height] duration-500 ease-out motion-reduce:transition-none" style={{ height: `${progress * 100}%` }} />
-      </div>
-      {STEPS.map((step, index) => {
-        const open = index === 0 || progress >= index / (STEPS.length - 1);
-        const copy = language === "mr" ? (MOBILE_STEPS_MR[index] ?? step) : step;
-        return (
-          <article
-            key={step.title}
-            aria-hidden={!open}
-            className={`relative z-10 mx-auto flex min-h-32 w-full max-w-xl flex-col items-center justify-center rounded-2xl border bg-card px-5 py-4 text-center transition-[opacity,transform,border-color,box-shadow] duration-500 ease-out motion-reduce:transition-none ${open ? "scale-100 border-gold/50 opacity-100 shadow-[0_8px_24px_rgba(16,39,63,0.1)]" : "scale-[0.94] border-border opacity-0 shadow-none"}`}
-            style={{ transitionDelay: open && index > 0 ? "160ms" : "0ms" }}
-          >
-            <div className="flex items-center justify-center gap-2">
-              <step.icon className="size-5 shrink-0 text-warning" aria-hidden />
-              <h3 className="text-base font-semibold leading-snug text-primary">{copy.title}</h3>
-            </div>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.text}</p>
-          </article>
-        );
-      })}
-    </div>
-  );
-}
-
-function MobileFinancialTools() {
-  const [amount, setAmount] = useState(1_000_000);
-  const [income, setIncome] = useState(60_000);
-  const [scoreVisible, setScoreVisible] = useState(false);
-  const scoreRef = useRef<HTMLDivElement>(null);
-  const emi = calculateEmi(amount, 9, 120);
-  const eligibility = estimateEligibility({ monthlyIncome: income, existingEmis: 0, annualRatePct: 10, months: 120, employmentType: "Salaried" });
-
-  useEffect(() => {
-    const node = scoreRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        setScoreVisible(true);
-        observer.disconnect();
-      }
-    }, { threshold: 0.35 });
-    observer.observe(node);
+    stepsRef.current.forEach((step) => step && observer.observe(step));
     return () => observer.disconnect();
   }, []);
 
-  const principalShare = emi && emi.totalPayable > 0 ? (emi.principal / emi.totalPayable) * 100 : 0;
-  const interestShare = 100 - principalShare;
-  const gaugeLength = 141.4;
+  const positions = [
+    "min-[700px]:row-start-1 min-[700px]:col-start-1", "min-[700px]:row-start-1 min-[700px]:col-start-2", "min-[700px]:row-start-1 min-[700px]:col-start-3",
+    "min-[700px]:row-start-2 min-[700px]:col-start-3", "min-[700px]:row-start-2 min-[700px]:col-start-2", "min-[700px]:row-start-2 min-[700px]:col-start-1",
+    "min-[700px]:row-start-3 min-[700px]:col-start-1", "min-[700px]:row-start-3 min-[700px]:col-start-2", "min-[700px]:row-start-3 min-[700px]:col-start-3",
+  ];
 
   return (
-    <div className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-4 snap-x snap-mandatory md:hidden" aria-label="Swipe between financial tools">
-      <div className="flex w-max gap-3">
-        <article className="flex min-h-[25rem] w-[min(84vw,22rem)] snap-center flex-col rounded-2xl border border-primary/15 bg-primary p-5 text-primary-foreground shadow-lg">
-          <div className="flex items-center gap-2 text-gold"><Calculator className="size-5" aria-hidden /><h3 className="font-sans text-lg font-semibold">EMI Calculator</h3></div>
-          <p className="mt-4 text-xs font-semibold tracking-wide text-primary-foreground/75 uppercase">Estimated monthly EMI</p>
-          <p className="mt-1 font-display text-3xl font-semibold text-gold" aria-live="polite">{emi ? formatINR(emi.emi) : "—"}</p>
-          <label htmlFor="home-mobile-emi-amount" className="mt-5 text-sm font-medium">Loan amount</label>
-          <p className="mt-1 text-sm">{formatINR(amount)}</p>
-          <Slider id="home-mobile-emi-amount" className="mt-2 min-h-11" aria-label="Loan amount for estimated EMI" min={100_000} max={20_000_000} step={50_000} value={[amount]} onValueChange={(value) => setAmount(value[0] ?? 1_000_000)} />
-          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/15" role="img" aria-label={`Estimated repayment share: ${Math.round(principalShare)} percent principal and ${Math.round(interestShare)} percent interest`}>
-            <span className="block h-full rounded-full bg-gold transition-[width] duration-300" style={{ width: `${principalShare}%` }} />
-          </div>
-          <div className="mt-1 flex justify-between text-xs text-primary-foreground/75"><span>Principal {Math.round(principalShare)}%</span><span>Interest {Math.round(interestShare)}%</span></div>
-          <p className="mt-3 text-xs leading-relaxed text-primary-foreground/75">Illustration at 9% annual interest for 10 years on a reducing balance. Fees and lender-specific terms may differ.</p>
-          <Link to="/emi-calculator" className="mt-auto inline-flex min-h-11 items-center gap-1 pt-3 font-semibold text-gold underline-offset-4 hover:underline">Open tool <ArrowRight className="size-4" aria-hidden /></Link>
-        </article>
+    <div role="list" aria-label={language === "mr" ? "कर्ज सहाय्य प्रक्रिया" : "Loan assistance process"} className="mx-auto grid max-w-5xl grid-cols-1 py-2 min-[700px]:grid-cols-3 min-[700px]:auto-rows-[minmax(10rem,auto)] min-[700px]:gap-x-8 min-[700px]:gap-y-6">
+      {STEPS.map((step, index) => {
+        const visible = visibleSteps.has(index);
+        const open = openStep === index;
+        const copy = language === "mr" ? (MOBILE_STEPS_MR[index] ?? step) : step;
+        const connector = index === 8 ? "none" : index === 2 || index === 5 ? "down" : index === 3 || index === 4 ? "left" : "right";
+        const DesktopArrow = connector === "left" ? ArrowLeft : ArrowRight;
+        const arrowMotion = `stroke-[1.35] motion-safe:transition-[transform,opacity] motion-safe:duration-[400ms] motion-safe:ease-out ${visible ? "motion-safe:scale-100 motion-safe:opacity-100" : "motion-safe:scale-0 motion-safe:opacity-0"}`;
+        const descriptionId = `loan-process-step-${index}-description`;
 
-        <article className="flex min-h-[25rem] w-[min(84vw,22rem)] snap-center flex-col rounded-2xl border border-emerald-700/20 bg-emerald-800 p-5 text-white shadow-lg">
-          <div className="flex items-center gap-2 text-emerald-100"><Wallet className="size-5" aria-hidden /><h3 className="font-sans text-lg font-semibold">Loan Eligibility Estimator</h3></div>
-          <p className="mt-4 text-xs font-semibold tracking-wide text-emerald-100/80 uppercase">Indicative loan amount</p>
-          <p className="mt-1 font-display text-3xl font-semibold text-white" aria-live="polite">{eligibility ? formatINR(eligibility.indicativeAmount) : "—"}</p>
-          <label htmlFor="home-mobile-eligibility-income" className="mt-5 text-sm font-medium">Monthly income</label>
-          <p className="mt-1 text-sm">{formatINR(income)}</p>
-          <Slider id="home-mobile-eligibility-income" className="mt-2 min-h-11 [&_[data-slot=range]]:bg-emerald-200 [&_[data-slot=thumb]]:border-emerald-100 [&_[data-slot=track]]:bg-white/25" aria-label="Monthly income for indicative eligibility" min={20_000} max={300_000} step={5_000} value={[income]} onValueChange={(value) => setIncome(value[0] ?? 60_000)} />
-          <p className="mt-4 text-xs leading-relaxed text-emerald-50/85">Illustration assumes no existing EMIs, 10% annual interest, 10 years and a 50% income share. Lender criteria and actual eligibility vary.</p>
-          <Link to="/loan-eligibility" className="mt-auto inline-flex min-h-11 items-center gap-1 pt-3 font-semibold text-white underline-offset-4 hover:underline">Open tool <ArrowRight className="size-4" aria-hidden /></Link>
-        </article>
-
-        <article ref={scoreRef} className="flex min-h-[25rem] w-[min(84vw,22rem)] snap-center flex-col items-center rounded-2xl border border-amber-300/50 bg-gradient-to-br from-amber-300 to-yellow-500 p-5 text-primary shadow-lg">
-          <div className="flex w-full items-center gap-2"><Gauge className="size-5" aria-hidden /><h3 className="font-sans text-lg font-semibold">Credit Score Assistance</h3></div>
-          <div className="relative mt-5 flex size-40 items-center justify-center" role="img" aria-label="Credit score scale from 300 to 900; no personal score is displayed">
-            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-[135deg]" aria-hidden="true">
-              <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(16,39,63,.18)" strokeWidth="8" strokeDasharray={`${gaugeLength} 188.5`} strokeLinecap="round" />
-              <circle cx="50" cy="50" r="30" fill="none" stroke="hsl(var(--primary))" strokeWidth="8" strokeDasharray={`${scoreVisible ? gaugeLength : 0} 188.5`} strokeLinecap="round" className="transition-[stroke-dasharray] duration-1000 ease-out motion-reduce:transition-none" />
-            </svg>
-            <span className="text-center"><span className="block text-3xl font-semibold">300–900</span><span className="text-xs">score range</span></span>
+        return (
+          <div
+            key={step.title}
+            ref={(element) => { stepsRef.current[index] = element; }}
+            role="listitem"
+            data-process-step={index}
+            className={`relative pb-6 min-[700px]:pb-0 ${positions[index]}`}
+          >
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={descriptionId}
+              onClick={() => setOpenStep((current) => current === index ? null : index)}
+              className={`flex h-full min-h-12 w-full flex-col rounded-xl border px-5 py-3 text-left motion-safe:transition-[opacity,transform,background-color,border-color] motion-safe:duration-[400ms] motion-safe:ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 ${index === STEPS.length - 1 ? "border-primary bg-primary text-primary-foreground" : "border-primary/20 bg-white text-primary"} ${visible ? "motion-safe:translate-y-0 motion-safe:opacity-100" : "motion-safe:translate-y-3 motion-safe:opacity-0"}`}
+            >
+              <span className="flex min-h-6 w-full items-center justify-between gap-4">
+                <span className={`font-sans text-base font-semibold leading-snug sm:text-lg ${index === STEPS.length - 1 ? "text-primary-foreground" : "text-primary"}`}>{copy.title}</span>
+                <span aria-hidden="true" className={`shrink-0 font-sans text-2xl font-normal leading-none ${index === STEPS.length - 1 ? "text-gold" : "text-warning"}`}>{open ? "−" : "+"}</span>
+              </span>
+              <span
+                id={descriptionId}
+                aria-hidden={!open}
+                className={`grid w-full overflow-hidden motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300 motion-safe:ease-out motion-reduce:transition-none ${open ? "mt-2 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"}`}
+              >
+                <span className="overflow-hidden">
+                  <span className={`block text-sm leading-relaxed sm:text-[0.95rem] ${index === STEPS.length - 1 ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{copy.text}</span>
+                </span>
+              </span>
+            </button>
+            {connector !== "none" && (
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute z-20 flex items-center justify-center text-gold min-[700px]:h-6 min-[700px]:w-8 ${connector === "left" ? "bottom-0 left-1/2 h-6 w-6 -translate-x-1/2 min-[700px]:bottom-auto min-[700px]:left-auto min-[700px]:right-full min-[700px]:top-1/2 min-[700px]:h-6 min-[700px]:w-8 min-[700px]:translate-x-0 min-[700px]:-translate-y-1/2" : connector === "down" ? "bottom-0 left-1/2 h-6 w-6 -translate-x-1/2 min-[700px]:top-full min-[700px]:bottom-auto" : "bottom-0 left-1/2 h-6 w-6 -translate-x-1/2 min-[700px]:bottom-auto min-[700px]:left-full min-[700px]:top-1/2 min-[700px]:h-6 min-[700px]:w-8 min-[700px]:translate-x-0 min-[700px]:-translate-y-1/2"}`}
+              >
+                {connector === "down" ? (
+                  <ArrowDown className={`size-full origin-top ${arrowMotion}`} />
+                ) : (
+                  <>
+                    <ArrowDown className={`size-full origin-top min-[700px]:hidden ${arrowMotion}`} />
+                    <DesktopArrow className={`hidden size-full ${connector === "left" ? "origin-right" : "origin-left"} min-[700px]:block ${arrowMotion}`} />
+                  </>
+                )}
+              </span>
+            )}
           </div>
-          <p className="mt-3 text-center text-sm leading-relaxed">Learn what can influence a credit score and how to build healthy credit habits. This dial shows the general scale, not a personal score.</p>
-          <p className="mt-3 text-center text-xs leading-relaxed text-primary/75">Credit scores are assigned by credit information companies and may vary by report and lender.</p>
-          <Link to="/credit-score" className="mt-auto inline-flex min-h-11 items-center gap-1 pt-3 font-semibold underline-offset-4 hover:underline">Open tool <ArrowRight className="size-4" aria-hidden /></Link>
-        </article>
-      </div>
+        );
+      })}
     </div>
   );
 }
-
 function Index() {
   const { posts } = Route.useLoaderData();
   const [heroLanguage, setHeroLanguage] = useState<HeroLanguage>("en");
-  const [coinLoanIndex, setCoinLoanIndex] = useState(-1);
-  const [coinFlipped, setCoinFlipped] = useState(false);
+  const coinStateRef = useRef({ frontIndex: -1, backIndex: -1, showingBack: false, selectedIndex: -1, flipping: false });
+  const [coinState, setCoinState] = useState(coinStateRef.current);
+  const coinUnlockTimer = useRef<number | null>(null);
+  const coinLoanIndex = coinState.selectedIndex;
   const heroCopy = HERO_COPY[heroLanguage];
   const coinLoan = coinLoanIndex >= 0 ? (HERO_LOANS[coinLoanIndex] ?? null) : null;
   const heroAction = coinLoan ? (heroLanguage === "en" ? `Enquire about ${coinLoan.en}` : `${coinLoan.mr}बद्दल चौकशी करा`) : heroCopy.explore;
+  const mobileCalculatorExamples = heroLanguage === "en" ? {
+    title: "Financial tools",
+    intro: "Estimate your EMI, check eligibility and plan a prepayment.",
+    viewAll: "View all calculators",
+    example: "Illustrative example",
+    emi: "EMI Calculator",
+    emiCaption: "Principal and interest, a month",
+    eligibility: "Loan Eligibility",
+    eligibilityCaption: "Indicative amount at ₹60,000 monthly income",
+    prepayment: "Prepayment",
+    prepaymentCaption: "Estimated interest saved with early payments",
+  } : {
+    title: "आर्थिक साधने",
+    intro: "तुमचा EMI अंदाजित करा, पात्रता तपासा आणि आगाऊ परतफेडीचे नियोजन करा.",
+    viewAll: "सर्व कॅल्क्युलेटर पहा",
+    example: "उदाहरणार्थ अंदाज",
+    emi: "EMI कॅल्क्युलेटर",
+    emiCaption: "मासिक मुद्दल आणि व्याज",
+    eligibility: "कर्ज पात्रता",
+    eligibilityCaption: "₹६०,००० मासिक उत्पन्नावर अंदाजित रक्कम",
+    prepayment: "आगाऊ परतफेड",
+    prepaymentCaption: "आगाऊ भरण्याने अंदाजित व्याज बचत",
+  };
+  const exampleEmi = calculateEmi(1_000_000, 9, 120)?.emi ?? 0;
+  const exampleEligibility = estimateEligibility({ monthlyIncome: 60_000, existingEmis: 0, annualRatePct: 10, months: 120, employmentType: "Salaried" })?.indicativeAmount ?? 0;
+  const examplePrepayment = (() => {
+    const principal = 2_000_000;
+    const ratePct = 9.5;
+    const months = 15 * 12;
+    const rate = ratePct / 1200;
+    const emi = principal * rate * Math.pow(1 + rate, months) / (Math.pow(1 + rate, months) - 1);
+    const interestFor = (lumpSum: number, extra: number) => {
+      let balance = principal - lumpSum;
+      let interest = 0;
+      let elapsed = 0;
+      while (balance > 0.01 && elapsed < 600) {
+        const monthInterest = balance * rate;
+        interest += monthInterest;
+        balance = Math.max(0, balance + monthInterest - Math.min(balance + monthInterest, emi + extra));
+        elapsed += 1;
+      }
+      return interest;
+    };
+    return interestFor(0, 0) - interestFor(150_000, 5_000);
+  })();
+  useEffect(() => () => {
+    if (coinUnlockTimer.current !== null) window.clearTimeout(coinUnlockTimer.current);
+  }, []);
   const tapCoin = () => {
-    setCoinLoanIndex((current) => (current + 1) % HERO_LOANS.length);
-    setCoinFlipped((current) => !current);
+    const current = coinStateRef.current;
+    if (current.flipping) return;
+
+    const nextIndex = (current.selectedIndex + 1) % HERO_LOANS.length;
+    const showingBack = !current.showingBack;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const next = {
+      frontIndex: showingBack ? current.frontIndex : nextIndex,
+      backIndex: showingBack ? nextIndex : current.backIndex,
+      showingBack,
+      selectedIndex: nextIndex,
+      flipping: !reducedMotion,
+    };
+    coinStateRef.current = next;
+    setCoinState(next);
+
+    if (!reducedMotion) {
+      coinUnlockTimer.current = window.setTimeout(() => {
+        const unlocked = { ...coinStateRef.current, flipping: false };
+        coinStateRef.current = unlocked;
+        setCoinState(unlocked);
+        coinUnlockTimer.current = null;
+      }, 1050);
+    }
   };
 
   return (
@@ -515,12 +662,12 @@ function Index() {
             </div>
             <p className="mt-8 max-w-xl border-l-2 border-gold pl-4 text-sm text-primary-foreground/70">{heroCopy.disclaimer}</p>
           </div>
-          <HeroCoin language={heroLanguage} loanIndex={coinLoanIndex} flipped={coinFlipped} onTap={tapCoin} />
+          <HeroCoin language={heroLanguage} loanIndex={coinLoanIndex} frontIndex={coinState.frontIndex} backIndex={coinState.backIndex} showingBack={coinState.showingBack} flipping={coinState.flipping} onTap={tapCoin} />
         </div>
         <div className="container-page py-8 lg:hidden">
           <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{heroCopy.tagline}</h1>
           <div className="mt-3 flex justify-end"><HeroLanguageToggle language={heroLanguage} onChange={setHeroLanguage} /></div>
-          <div className="mt-5"><HeroCoin language={heroLanguage} loanIndex={coinLoanIndex} flipped={coinFlipped} onTap={tapCoin} /></div>
+          <div className="mt-5"><HeroCoin language={heroLanguage} loanIndex={coinLoanIndex} frontIndex={coinState.frontIndex} backIndex={coinState.backIndex} showingBack={coinState.showingBack} flipping={coinState.flipping} onTap={tapCoin} /></div>
           <p className="mt-5 text-lg leading-relaxed text-primary-foreground/90">{heroCopy.short}</p>
           <div className="mt-5 grid gap-3">
             <Button asChild variant="gold" size="xl" className="w-full">
@@ -587,66 +734,107 @@ function Index() {
         <WhyBenefits />
       </Section>
 
-      <Section tone="soft">
-        <SectionHeading eyebrow="The process" title="How the loan assistance process works" intro="Approval and disbursement depend entirely on the lender. Here is what happens along the way." />
-        <div className="hidden md:block"><LoanJourney /></div>
-        <MobileProcessJourney language={heroLanguage} />
+      <Section tone="soft" className="pb-8 md:pb-10">
+        <div lang={heroLanguage === "mr" ? "mr" : "en"}>
+        <SectionHeading
+          eyebrow={heroLanguage === "mr" ? "प्रक्रिया" : "The process"}
+          title={heroLanguage === "mr" ? "कर्ज सहाय्य प्रक्रिया कशी कार्य करते" : "How the loan assistance process works"}
+          intro={heroLanguage === "mr" ? "मंजुरी आणि कर्ज वितरण पूर्णपणे कर्जदात्यावर अवलंबून असते. या प्रक्रियेत पुढे काय घडते ते येथे पाहा." : "Approval and disbursement depend entirely on the lender. Here is what happens along the way."}
+        />
+        <LoanJourney language={heroLanguage} />
+        </div>
       </Section>
 
-      <Section>
-        <SectionHeading eyebrow="Financial tools" title="Plan before you apply" intro="Move the sliders to see an estimated EMI straight away." />
-        <EmiCalculator compact />
-        <div className="mt-8 hidden gap-5 sm:grid-cols-3 md:grid">
+      <Section tone="soft" className="pt-8 pb-8 sm:pb-10 md:pt-10 lg:pb-12">
+        <div className="mx-auto max-w-lg rounded-[24px] bg-[#f3ecdb] p-4 md:hidden">
+          <div className="space-y-2 px-1 pb-5 pt-1">
+            {([
+              { title: mobileCalculatorExamples.emi, value: formatINR(exampleEmi), caption: mobileCalculatorExamples.emiCaption, background: "#dfe6f7", rotate: "-rotate-[8deg]", bar: "w-2/3", align: "mr-auto" },
+              { title: mobileCalculatorExamples.eligibility, value: `${formatINR(exampleEligibility)}`, caption: mobileCalculatorExamples.eligibilityCaption, background: "#dcefe6", rotate: "rotate-[7deg]", bar: "w-3/4", align: "ml-auto" },
+              { title: mobileCalculatorExamples.prepayment, value: formatINR(examplePrepayment), caption: mobileCalculatorExamples.prepaymentCaption, background: "#f8e8c4", rotate: "-rotate-[4deg]", bar: "w-3/5", align: "mr-auto" },
+            ] as const).map((card) => (
+              <Link
+                key={card.title}
+                to="/financial-tools"
+                className={`motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 ${card.align} block w-[90%] rounded-[20px] border-[3px] border-white px-4 py-3.5 text-primary shadow-[0_10px_20px_rgba(16,39,63,0.14)] ${card.rotate}`}
+                style={{ backgroundColor: card.background }}
+                aria-label={`${card.title}, ${mobileCalculatorExamples.example}: ${card.value}. Open all financial tools.`}
+              >
+                <span className="block text-[13px] font-semibold leading-snug">{card.title}</span>
+                <span className="mt-1 block truncate font-display text-[clamp(1.45rem,7vw,2rem)] leading-tight font-semibold">{card.value}</span>
+                <span className="mt-2 block h-2 overflow-hidden rounded-full bg-white/90" aria-hidden="true"><span className={`block h-full rounded-full bg-primary ${card.bar}`} /></span>
+                <span className="mt-1.5 block text-[10px] font-medium leading-snug">{mobileCalculatorExamples.example} · {card.caption}</span>
+              </Link>
+            ))}
+          </div>
+          <h2 className="mt-1 font-display text-2xl font-semibold text-primary">{mobileCalculatorExamples.title}</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-primary/80">{mobileCalculatorExamples.intro}</p>
+          <Button asChild variant="outline" size="lg" className="mt-4 h-12 w-full rounded-full border-primary text-primary">
+            <Link to="/financial-tools">{mobileCalculatorExamples.viewAll} <ArrowRight aria-hidden /></Link>
+          </Button>
+        </div>
+        <div className="hidden md:block">
+        <div className="overflow-hidden rounded-[1.75rem] border border-gold/30 bg-[#fbf7ed] shadow-[0_18px_50px_rgba(16,39,63,0.08)]">
+          <div className="grid items-center gap-5 p-5 sm:p-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:p-10">
+            <div aria-hidden className="relative mx-auto flex h-48 w-full max-w-sm items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#f3e6c7] via-[#f8f2e6] to-[#e5eaf2] sm:h-56">
+              <div className="absolute -top-16 -right-12 size-44 rounded-full border border-gold/40" />
+              <div className="absolute -bottom-20 -left-12 size-48 rounded-full border border-primary/15" />
+              <div className="absolute left-[8%] top-[20%] w-[54%] rotate-[-9deg] rounded-xl border border-white/80 bg-white/90 p-3 shadow-xl sm:p-4">
+                <div className="flex items-center gap-2 text-primary"><Calculator className="size-4 text-warning" /><span className="text-xs font-semibold">Monthly EMI</span></div>
+                <div className="mt-3 h-2 rounded-full bg-primary/10"><span className="block h-full w-2/3 rounded-full bg-gold" /></div>
+                <div className="mt-2 h-2 w-4/5 rounded-full bg-primary/10" />
+              </div>
+              <div className="absolute right-[7%] top-[25%] w-[49%] rotate-[8deg] rounded-xl border border-white/80 bg-primary p-3 text-primary-foreground shadow-xl sm:p-4">
+                <div className="flex items-center gap-2 text-gold"><Gauge className="size-4" /><span className="text-xs font-semibold">Eligibility</span></div>
+                <div className="mt-3 h-2 rounded-full bg-white/15"><span className="block h-full w-3/4 rounded-full bg-gold" /></div>
+                <div className="mt-2 h-2 w-2/3 rounded-full bg-white/15" />
+              </div>
+              <div className="absolute bottom-[12%] left-[27%] flex size-12 rotate-[-5deg] items-center justify-center rounded-xl border border-gold/40 bg-[#fffaf0] text-primary shadow-lg sm:size-14">
+                <TrendingDown className="size-6 text-warning" />
+              </div>
+            </div>
+            <div className="py-1 lg:py-3">
+              <p className="text-xs font-semibold tracking-[0.18em] text-warning uppercase">Financial calculators</p>
+              <h2 className="mt-2 max-w-xl font-display text-3xl leading-tight font-semibold text-primary sm:text-4xl lg:text-5xl">Calculate the possibilities</h2>
+              <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">Estimate payments, understand loan eligibility and explore how extra repayments may change your plan.</p>
+              <Button asChild variant="outline" size="xl" className="mt-5 w-full sm:w-auto">
+                <Link to="/financial-tools">Explore all calculators <ArrowRight aria-hidden /></Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+        <div className="mt-5 grid auto-rows-fr gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {(
             [
-              { to: "/emi-calculator", title: "EMI Calculator", text: "Full calculator with principal and interest breakup." },
-              { to: "/loan-eligibility", title: "Loan Eligibility Estimator", text: "An indicative idea of what your income may support." },
-              { to: "/credit-score", title: "Credit Score Assistance", text: "What a CIBIL score is and how to look after it." },
+              { to: "/emi-calculator", icon: Calculator, title: "EMI Calculator", text: "Estimate your monthly instalment and total loan repayment." },
+              { to: "/loan-eligibility", icon: Gauge, title: "Loan Eligibility Calculator", text: "Get an indicative estimate of the loan amount your income may support." },
+              { to: "/prepayment-calculator", icon: TrendingDown, title: "Prepayment Calculator", text: "See how extra repayments may reduce interest and loan tenure." },
             ] as const
-          ).map((t) => (
-            <Link key={t.to} to={t.to} className="group rounded-xl border border-border bg-card p-5 transition-colors hover:border-gold">
-              <Calculator className="size-6 text-warning" aria-hidden />
-              <h3 className="mt-3 font-sans text-lg font-semibold text-primary">{t.title}</h3>
-              <p className="mt-1 text-[0.95rem] text-muted-foreground">{t.text}</p>
-              <span className="mt-3 inline-flex items-center gap-1 font-semibold text-primary group-hover:underline">
-                Open tool <ArrowRight className="size-4" aria-hidden />
+          ).map((tool) => (
+            <Link
+              key={tool.to}
+              to={tool.to}
+              className="group flex min-h-44 flex-col rounded-2xl border border-gold/35 bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#bd9748] hover:shadow-lg hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bd9748] focus-visible:ring-offset-4 sm:p-6"
+            >
+              <span className="grid size-11 place-items-center rounded-xl bg-primary text-gold">
+                <tool.icon className="size-5" aria-hidden />
+              </span>
+              <h3 className="mt-3 font-sans text-lg font-semibold text-primary">{tool.title}</h3>
+              <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{tool.text}</p>
+              <span className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-primary group-hover:underline">
+                Open Calculator <ArrowRight className="size-4" aria-hidden />
               </span>
             </Link>
           ))}
         </div>
-        <MobileFinancialTools />
+        <div className="mt-4 flex justify-center">
+          <Link to="/financial-tools" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold text-primary underline-offset-4 transition-colors hover:bg-primary/5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">Financial Tools <ArrowRight className="size-4" aria-hidden /></Link>
+        </div>
+        </div>
       </Section>
 
-      <Section tone="soft">
-        <SectionHeading eyebrow="Knowledge centre" title="Latest financial news and updates" />
-        {posts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-input bg-card p-8 text-center">
-            <p className="font-semibold text-primary">Articles are on their way.</p>
-            <p className="mt-2 text-muted-foreground">
-              Our team publishes only verified information with its source and date. New articles will appear here as soon as
-              they are published.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-3">
-            {posts.map((p) => (
-              <article key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-6">
-                <p className="text-sm font-semibold text-warning">{p.category}</p>
-                <h3 className="mt-2 text-xl font-semibold text-primary">{p.title}</h3>
-                <p className="mt-2 text-[0.95rem] text-muted-foreground">{p.excerpt}</p>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  {formatDate(p.published_at)} · {p.source_name ?? p.author ?? "Arthaverse"}
-                </p>
-                <Link to="/financial-knowledge/$slug" params={{ slug: p.slug }} className="mt-4 inline-flex min-h-11 items-center font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-                  Read More →
-                </Link>
-              </article>
-            ))}
-          </div>
-        )}
-        <Button asChild variant="outline" size="lg" className="mt-8">
-          <Link to="/financial-knowledge">Visit the Knowledge Centre</Link>
-        </Button>
+      <Section tone="soft" className="pt-8 sm:pt-10 lg:pt-12">
+        <KnowledgeCentre posts={posts} language={heroLanguage} />
       </Section>
 
       <Section>

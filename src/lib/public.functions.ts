@@ -42,7 +42,7 @@ export const listPosts = createServerFn({ method: "GET" })
         category: z.string().max(60).optional(),
         q: z.string().max(80).optional(),
         page: z.number().int().min(1).max(500).default(1),
-        limit: z.number().int().min(1).max(12).default(PAGE),
+        limit: z.number().int().min(1).max(1000).default(PAGE),
       })
       .parse(d),
   )

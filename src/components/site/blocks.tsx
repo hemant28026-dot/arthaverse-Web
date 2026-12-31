@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Info, MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export function PageHero({ eyebrow, title, intro, children }: { eyebrow: string;
 
 export function Section({ className, children, tone = "plain" }: { className?: string; children: ReactNode; tone?: "plain" | "soft" }) {
   return (
-    <section className={cn("py-14 md:py-20", tone === "soft" && "bg-secondary", className)}>
+    <section className={cn("py-12 md:py-16", tone === "soft" && "bg-secondary", className)}>
       <div className="container-page">{children}</div>
     </section>
   );
@@ -127,32 +127,30 @@ function MobileFaqDeck({ items, allItems, language }: { items: FaqItem[]; allIte
     setTransition(next);
   };
 
+  const advanceTransition = useCallback((expected: FaqDeckTransition) => {
+    if (transitionRef.current !== expected) return;
+    if (expected.phase === "out" && !reducedMotion) {
+      const entering: FaqDeckTransition = { ...expected, phase: "in" };
+      transitionRef.current = entering;
+      setTransition(entering);
+      return;
+    }
+    activeRef.current = expected.to;
+    setActive(expected.to);
+    transitionRef.current = null;
+    setTransition(null);
+    if (expected.focusAfter) window.requestAnimationFrame(() => cardRefs.current[expected.to]?.focus({ preventScroll: true }));
+  }, [reducedMotion]);
+
   useEffect(() => {
     if (!transition) return;
     if (reducedMotion) {
-      activeRef.current = transition.to;
-      setActive(transition.to);
-      transitionRef.current = null;
-      setTransition(null);
-      if (transition.focusAfter) window.requestAnimationFrame(() => cardRefs.current[transition.to]?.focus({ preventScroll: true }));
+      advanceTransition(transition);
       return;
     }
-    const timer = window.setTimeout(() => {
-      if (transitionRef.current !== transition) return;
-      if (transition.phase === "out") {
-        const entering: FaqDeckTransition = { ...transition, phase: "in" };
-        transitionRef.current = entering;
-        setTransition(entering);
-        return;
-      }
-      activeRef.current = transition.to;
-      setActive(transition.to);
-      transitionRef.current = null;
-      setTransition(null);
-      if (transition.focusAfter) window.requestAnimationFrame(() => cardRefs.current[transition.to]?.focus({ preventScroll: true }));
-    }, 340);
+    const timer = window.setTimeout(() => advanceTransition(transition), 360);
     return () => window.clearTimeout(timer);
-  }, [transition, reducedMotion]);
+  }, [transition, reducedMotion, advanceTransition]);
 
   const endSwipe = (direction: -1 | 1) => {
     dragRef.current = null;
@@ -218,7 +216,7 @@ function MobileFaqDeck({ items, allItems, language }: { items: FaqItem[]; allIte
           const isTop = index === displayIndex;
           const isOutgoing = transition?.from === index;
           const isIncoming = transition?.to === index;
-          const onDeck = depth < 3 || isIncoming || isOutgoing;
+          const onDeck = transition ? isIncoming || isOutgoing : depth < 3;
           const baseTransform = depth === 1 ? "translate3d(0, 10px, 0) scale(.965)" : depth === 2 ? "translate3d(0, 20px, 0) scale(.93)" : "translate3d(0, 0, 0) scale(1)";
           const outgoingX = transition?.direction === 1 ? -115 : 115;
           const incomingX = -outgoingX;
@@ -257,6 +255,11 @@ function MobileFaqDeck({ items, allItems, language }: { items: FaqItem[]; allIte
               onPointerMove={isTop ? handlePointerMove : undefined}
               onPointerUp={isTop ? handlePointerUp : undefined}
               onPointerCancel={isTop ? handlePointerCancel : undefined}
+              onTransitionEnd={(event) => {
+                if (event.target !== event.currentTarget || event.propertyName !== "transform" || !transition) return;
+                const completedIndex = transition.phase === "out" ? transition.from : transition.to;
+                if (index === completedIndex) advanceTransition(transition);
+              }}
               className={`col-start-1 row-start-1 min-h-60 rounded-2xl border border-[#d8c58f] bg-[#fbf7ed] p-5 text-left shadow-xl shadow-primary/15 touch-pan-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bb9140] ${onDeck ? "" : "pointer-events-none opacity-0"} ${isTop && nudge ? "arthaverse-faq-nudge" : ""}`}
               style={{
                 zIndex,
@@ -266,8 +269,8 @@ function MobileFaqDeck({ items, allItems, language }: { items: FaqItem[]; allIte
                 animation: isTop && nudge && !transition && !dragging ? "arthaverse-faq-nudge 900ms ease-in-out 1" : undefined,
               }}
             >
-              <h3 className="font-serif text-[20px] leading-snug font-semibold text-primary">{item.q}</h3>
-              <p className="mt-4 text-[15px] leading-relaxed text-foreground">{item.a}</p>
+              <h3 className={`${isTop ? "" : "invisible"} font-serif text-[20px] leading-snug font-semibold text-primary`}>{item.q}</h3>
+              <p className={`${isTop ? "" : "invisible"} mt-4 text-[15px] leading-relaxed text-foreground`}>{item.a}</p>
             </article>
           );
         })}

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, BadgeCheck, Calculator, ClipboardList, FileCheck2, FileText, Gauge, Handshake, LayoutGrid, MessagesSquare, Search, Send, Smartphone, TrendingDown, Wallet, Waypoints } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, BadgeCheck, Calculator, ClipboardList, FileCheck2, FileText, Gauge, Hand, Handshake, LayoutGrid, MessagesSquare, Search, Send, Smartphone, TrendingDown, Wallet, Waypoints } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContactButtons, CtaBand, DisclaimerNote, FaqList, Section, SectionHeading } from "@/components/site/blocks";
 import { LoanCard } from "@/components/site/LoanCard";
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
     meta: seo(
       "Loan Assistance and Financial Guidance in India",
       "Explore home, personal, business and other loan options, calculate your EMI and get step-by-step assistance from Arthaverse Financial Services, a Direct Selling Agent.",
-    ),
+    ).map((item) => "title" in item ? { title: "Arthaverse | Loan Assistance in Dhule" } : item),
   }),
   loader: () => listPosts({ data: { limit: 1000, page: 1 } }),
   component: Index,
@@ -328,6 +328,7 @@ function HeroCoin({
   backIndex,
   showingBack,
   flipping,
+  showTapHint,
   onTap,
 }: {
   language: HeroLanguage;
@@ -336,8 +337,10 @@ function HeroCoin({
   backIndex: number;
   showingBack: boolean;
   flipping: boolean;
+  showTapHint: boolean;
   onTap: () => void;
 }) {
+  const ringPathId = useId().replace(/:/g, "");
   const frontLoan = frontIndex >= 0 ? (HERO_LOANS[frontIndex] ?? null) : null;
   const backLoan = backIndex >= 0 ? (HERO_LOANS[backIndex] ?? null) : null;
   const frontTitle = frontLoan ? frontLoan[language] : language === "en" ? "A" : "अ";
@@ -349,29 +352,55 @@ function HeroCoin({
 
   return (
     <div className="flex flex-col items-center">
-      <style>{`@keyframes arthaverse-coin-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}.arthaverse-coin-float{animation:arthaverse-coin-float 5s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.arthaverse-coin-float{animation:none}}`}</style>
+      <style>{`@keyframes arthaverse-coin-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}.arthaverse-coin-float{animation:arthaverse-coin-float 5s ease-in-out infinite}@keyframes arthaverse-tap-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.04);opacity:.88}}.arthaverse-tap-pulse{animation:arthaverse-tap-pulse 2.4s ease-in-out infinite}@keyframes arthaverse-ring-rotate{to{transform:rotate(360deg)}}.arthaverse-ring-text{animation:arthaverse-ring-rotate 24s linear infinite;transform-box:fill-box;transform-origin:center}@media(prefers-reduced-motion:reduce){.arthaverse-coin-float,.arthaverse-tap-pulse,.arthaverse-ring-text{animation:none}}`}</style>
       <button
         type="button"
         aria-label={accessibleName}
         aria-live="polite"
         aria-disabled={flipping}
         onClick={onTap}
-        className="arthaverse-coin-float relative aspect-square w-[min(300px,calc(100vw-2rem))] touch-manipulation rounded-full border-[8px] border-[#f1d174] bg-[#aa8539] p-[5px] shadow-[0_24px_55px_rgba(0,0,0,0.28),inset_0_0_0_2px_rgba(255,238,171,0.85)] motion-reduce:animate-none [perspective:1200px] sm:w-[340px] md:w-[380px] lg:w-[440px]"
+        className="arthaverse-coin-float relative aspect-square w-[min(240px,calc(100vw-2rem))] touch-manipulation rounded-full border-[8px] border-[#f1d174] bg-[#aa8539] p-[5px] shadow-[0_24px_55px_rgba(0,0,0,0.28),inset_0_0_0_2px_rgba(255,238,171,0.85)] motion-reduce:animate-none [perspective:1200px] sm:w-[300px] lg:w-[340px]"
       >
         <span className={`relative block size-full rounded-full border-[3px] border-[#f7e5a0] shadow-[inset_0_5px_18px_rgba(255,255,255,0.22),inset_0_-10px_22px_rgba(0,0,0,0.2)] transition-transform duration-1000 ease-in-out motion-reduce:transition-none [transform-style:preserve-3d] ${showingBack ? "[transform:rotateY(180deg)]" : ""}`}>
           <span
             aria-hidden={showingBack}
-            style={{ backgroundColor: frontLoan?.color ?? "#0d7358", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
-            className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-7 text-center text-[#fff6d8] [backface-visibility:hidden] [-webkit-backface-visibility:hidden]"
+            style={{ backgroundColor: frontLoan?.color ?? "#0b0b0b", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-4 text-center text-[#fff6d8] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] sm:px-7"
           >
-            <span className="font-display text-6xl font-semibold leading-none sm:text-7xl">{frontTitle}</span>
+            {!frontLoan && (
+              <>
+                <svg aria-hidden="true" viewBox="0 0 100 100" className="arthaverse-ring-text pointer-events-none absolute inset-0 size-full overflow-visible text-[#f1d174]">
+                  <defs>
+                    <path id={ringPathId} d="M50 50 m-39 0 a39 39 0 1 1 78 0 a39 39 0 1 1 -78 0" />
+                  </defs>
+                  <text className="fill-current font-sans text-[3.1px] font-semibold tracking-[0.12px]">
+                    <textPath href={`#${ringPathId}`} textLength="235" lengthAdjust="spacing">
+                      ARTHAVERSE FINANCIALS • LET&apos;S BUILD YOUR BETTER TOMORROW
+                    </textPath>
+                  </text>
+                </svg>
+                <img
+                  src="/arthaverse-logo-mark.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="size-[68%] object-contain"
+                />
+              </>
+            )}
+            {showTapHint && (
+              <span aria-hidden="true" className="arthaverse-tap-pulse absolute top-5 inline-flex items-center gap-1.5 rounded-full bg-[#f1d174] px-3 py-1 text-xs font-bold tracking-wide text-[#263238] shadow-sm">
+                <Hand className="size-3.5" />
+                {language === "mr" ? "टॅप करा" : "Tap"}
+              </span>
+            )}
+            {frontLoan && <span className="font-display text-xl leading-tight font-semibold sm:text-2xl lg:text-3xl">{frontTitle}</span>}
           </span>
           <span
             aria-hidden={!showingBack}
-            style={{ backgroundColor: backLoan?.color ?? "#0d7358", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
-            className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-7 text-center text-[#fff6d8] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [transform:rotateY(180deg)]"
+            style={{ backgroundColor: backLoan?.color ?? "#0b0b0b", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-full px-4 text-center text-[#fff6d8] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [transform:rotateY(180deg)] sm:px-7"
           >
-            <span className="font-display text-3xl leading-tight font-semibold sm:text-4xl">{backTitle}</span>
+            <span className="font-display text-xl leading-tight font-semibold sm:text-2xl lg:text-3xl">{backTitle}</span>
           </span>
         </span>
       </button>
@@ -544,6 +573,7 @@ function LoanJourney({ language }: { language: HeroLanguage }) {
 function Index() {
   const { posts } = Route.useLoaderData();
   const [heroLanguage, setHeroLanguage] = useState<HeroLanguage>("en");
+  const [showTapHint, setShowTapHint] = useState(true);
   const coinStateRef = useRef({ frontIndex: -1, backIndex: -1, showingBack: false, selectedIndex: -1, flipping: false });
   const [coinState, setCoinState] = useState(coinStateRef.current);
   const coinUnlockTimer = useRef<number | null>(null);
@@ -603,6 +633,7 @@ function Index() {
     const current = coinStateRef.current;
     if (current.flipping) return;
 
+    setShowTapHint(false);
     const nextIndex = (current.selectedIndex + 1) % HERO_LOANS.length;
     const showingBack = !current.showingBack;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -658,12 +689,12 @@ function Index() {
             </div>
             <p className="mt-8 max-w-xl border-l-2 border-gold pl-4 text-sm text-primary-foreground/70">{heroCopy.disclaimer}</p>
           </div>
-          <HeroCoin language={heroLanguage} loanIndex={coinLoanIndex} frontIndex={coinState.frontIndex} backIndex={coinState.backIndex} showingBack={coinState.showingBack} flipping={coinState.flipping} onTap={tapCoin} />
+          <HeroCoin language={heroLanguage} loanIndex={coinLoanIndex} frontIndex={coinState.frontIndex} backIndex={coinState.backIndex} showingBack={coinState.showingBack} flipping={coinState.flipping} showTapHint={showTapHint} onTap={tapCoin} />
         </div>
         <div className="container-page py-8 lg:hidden">
           <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{heroCopy.tagline}</h1>
           <div className="mt-3 flex justify-end"><HeroLanguageToggle language={heroLanguage} onChange={setHeroLanguage} /></div>
-          <div className="mt-5"><HeroCoin language={heroLanguage} loanIndex={coinLoanIndex} frontIndex={coinState.frontIndex} backIndex={coinState.backIndex} showingBack={coinState.showingBack} flipping={coinState.flipping} onTap={tapCoin} /></div>
+          <div className="mt-5"><HeroCoin language={heroLanguage} loanIndex={coinLoanIndex} frontIndex={coinState.frontIndex} backIndex={coinState.backIndex} showingBack={coinState.showingBack} flipping={coinState.flipping} showTapHint={showTapHint} onTap={tapCoin} /></div>
           <p className="mt-5 text-lg leading-relaxed text-primary-foreground/90">{heroCopy.short}</p>
           <div className="mt-5 grid gap-3">
             <Button asChild variant="gold" size="xl" className="w-full">

@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput, parseMoneyInput } from "@/components/site/MoneyInput";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CtaBand, DisclaimerNote, PageHero, Section, SectionHeading } from "@/components/site/blocks";
@@ -14,23 +15,25 @@ export const Route = createFileRoute("/loan-eligibility")({
   head: () => ({
     meta: seo("Loan Eligibility Estimator", "An indicative estimate of the loan amount your income may support, with the assumptions explained. Not an offer or approval from any lender."),
   }),
-  component: Page,
+  component: LoanEligibilityPage,
 });
 
-const DEFAULTS = { income: "60000", emis: "0", rate: "10", years: "10", employment: "Salaried", loanType: "Home Loan" };
+const DEFAULTS = { income: "60,000", emis: "0", rate: "10", years: "10", employment: "Salaried", loanType: "Home Loan" };
 
-function Page() {
+export function LoanEligibilityPage() {
   const [v, setV] = useState(DEFAULTS);
-  const income = Number(v.income);
-  const emis = Number(v.emis);
+  const income = parseMoneyInput(v.income);
+  const emis = parseMoneyInput(v.emis);
   const rate = Number(v.rate);
   const years = Number(v.years);
-  const valid = [v.income, v.emis, v.rate, v.years].every((x) => x.trim() !== "") &&
+  const resetState = v.income === "0" && v.emis === "0" && v.rate === "0" && v.years === "0";
+  const valid = resetState || ([v.income, v.emis, v.rate, v.years].every((x) => x.trim() !== "") &&
     [income, emis, rate, years].every(Number.isFinite) &&
     income > 0 && income <= MAX_AMOUNT && emis >= 0 &&
-    rate >= 0 && rate <= MAX_RATE && years >= 1 && years <= MAX_MONTHS / 12;
+    rate >= 0 && rate <= MAX_RATE && years >= 1 && years <= MAX_MONTHS / 12);
+  const resetShare = estimateEligibility({ monthlyIncome: 1, existingEmis: 0, annualRatePct: 0, months: 1, employmentType: v.employment })?.incomeShare ?? 0;
   const result = valid
-    ? estimateEligibility({
+    ? resetState ? { indicativeAmount: 0, affordableEmi: 0, incomeShare: resetShare } : estimateEligibility({
         monthlyIncome: income,
         existingEmis: emis,
         annualRatePct: rate,
@@ -62,11 +65,11 @@ function Page() {
             </div>
             <div>
               <Label htmlFor="el-income">Monthly income (₹)</Label>
-              <Input id="el-income" type="number" min={0} max={MAX_AMOUNT} inputMode="numeric" className={field} value={v.income} onChange={(e) => set("income")(e.target.value)} />
+              <MoneyInput id="el-income" min={0} max={MAX_AMOUNT} className={field} value={v.income} onChange={set("income")} />
             </div>
             <div>
               <Label htmlFor="el-emis">Existing monthly EMIs (₹)</Label>
-              <Input id="el-emis" type="number" min={0} inputMode="numeric" className={field} value={v.emis} onChange={(e) => set("emis")(e.target.value)} />
+              <MoneyInput id="el-emis" min={0} className={field} value={v.emis} onChange={set("emis")} />
             </div>
             <div>
               <Label htmlFor="el-rate">Approximate interest rate (%)</Label>
@@ -77,7 +80,7 @@ function Page() {
               <Input id="el-years" type="number" min={1} max={40} inputMode="numeric" className={field} value={v.years} onChange={(e) => set("years")(e.target.value)} />
             </div>
             <div className="sm:col-span-2">
-              <Button variant="outline" size="lg" onClick={() => setV(DEFAULTS)}><RotateCcw aria-hidden /> Reset</Button>
+              <Button variant="outline" size="lg" onClick={() => setV((s) => ({ ...s, income: "0", emis: "0", rate: "0", years: "0" }))}><RotateCcw aria-hidden /> Reset</Button>
             </div>
           </div>
           <div className="rounded-xl bg-secondary p-6" aria-live="polite">

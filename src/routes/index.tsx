@@ -478,29 +478,79 @@ function WhyBenefits() {
 }
 
 function LoanJourney({ language }: { language: HeroLanguage }) {
-  const [visibleSteps, setVisibleSteps] = useState<Set<number>>(() => new Set());
+  const [visibleSteps, setVisibleSteps] = useState<Set<number>>(() => new Set(STEPS.map((_, index) => index)));
+  const [visibleArrows, setVisibleArrows] = useState<Set<number>>(() => new Set(STEPS.map((_, index) => index)));
   const [openStep, setOpenStep] = useState<number | null>(null);
   const stepsRef = useRef<Array<HTMLElement | null>>([]);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setVisibleSteps(new Set(STEPS.map((_, index) => index)));
+    const showAll = () => {
+      const all = new Set(STEPS.map((_, index) => index));
+      setVisibleSteps(all);
+      setVisibleArrows(all);
+    };
+    if (typeof window.matchMedia !== "function" || typeof IntersectionObserver === "undefined") {
+      showAll();
       return;
     }
 
-    const observer = new IntersectionObserver((entries) => {
-      const appeared = entries.filter((entry) => entry.isIntersecting);
-      if (!appeared.length) return;
-      setVisibleSteps((current) => {
-        const next = new Set(current);
-        appeared.forEach((entry) => next.add(Number((entry.target as HTMLElement).dataset["processStep"])));
-        return next;
-      });
-      appeared.forEach((entry) => observer.unobserve(entry.target));
-    }, { threshold: 0.18, rootMargin: "0px 0px -5% 0px" });
+    const desktopQuery = window.matchMedia("(min-width: 700px)");
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (desktopQuery.matches || motionQuery.matches) {
+      showAll();
+      return;
+    }
 
+    const queue: number[] = [];
+    const queued = new Set<number>();
+    const revealTimers: number[] = [];
+    let queueTimer: number | null = null;
+    const revealNext = () => {
+      if (queueTimer !== null || queue.length === 0) return;
+      const index = queue.shift();
+      if (index === undefined) return;
+      setVisibleArrows((current) => new Set(current).add(index));
+      revealTimers.push(window.setTimeout(() => {
+        setVisibleSteps((current) => new Set(current).add(index));
+      }, 400));
+      queueTimer = window.setTimeout(() => {
+        queueTimer = null;
+        revealNext();
+      }, 250);
+    };
+    const thresholdInset = Math.round(window.innerHeight * 0.3);
+    const observer = new IntersectionObserver((entries) => {
+      entries
+        .filter((entry) => entry.isIntersecting)
+        .map((entry) => ({ entry, index: Number((entry.target as HTMLElement).dataset["processStep"]) }))
+        .sort((a, b) => a.index - b.index)
+        .forEach(({ entry, index }) => {
+          if (!Number.isInteger(index) || queued.has(index)) return;
+          queued.add(index);
+          queue.push(index);
+          observer.unobserve(entry.target);
+        });
+      revealNext();
+    }, { threshold: 0, rootMargin: `0px 0px -${thresholdInset}px 0px` });
+
+    setVisibleSteps(new Set());
+    setVisibleArrows(new Set());
+    const showAllOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) showAll();
+    };
+    const showAllForReducedMotion = (event: MediaQueryListEvent) => {
+      if (event.matches) showAll();
+    };
+    desktopQuery.addEventListener("change", showAllOnDesktop);
+    motionQuery.addEventListener("change", showAllForReducedMotion);
     stepsRef.current.forEach((step) => step && observer.observe(step));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      desktopQuery.removeEventListener("change", showAllOnDesktop);
+      motionQuery.removeEventListener("change", showAllForReducedMotion);
+      if (queueTimer !== null) window.clearTimeout(queueTimer);
+      revealTimers.forEach((timer) => window.clearTimeout(timer));
+    };
   }, []);
 
   const positions = [
@@ -517,17 +567,23 @@ function LoanJourney({ language }: { language: HeroLanguage }) {
         const copy = language === "mr" ? (MOBILE_STEPS_MR[index] ?? step) : step;
         const connector = index === 8 ? "none" : index === 2 || index === 5 ? "down" : index === 3 || index === 4 ? "left" : "right";
         const DesktopArrow = connector === "left" ? ArrowLeft : ArrowRight;
-        const arrowMotion = `stroke-[1.35] motion-safe:transition-[transform,opacity] motion-safe:duration-[400ms] motion-safe:ease-out ${visible ? "motion-safe:scale-100 motion-safe:opacity-100" : "motion-safe:scale-0 motion-safe:opacity-0"}`;
+        const arrowVisible = visibleArrows.has(index);
+        const arrowMotion = `stroke-[1.35] motion-safe:transition-[transform,opacity] motion-safe:duration-[400ms] motion-safe:ease-out ${arrowVisible ? "motion-safe:scale-100 motion-safe:opacity-100" : "motion-safe:scale-0 motion-safe:opacity-0"}`;
         const descriptionId = `loan-process-step-${index}-description`;
 
         return (
           <div
             key={step.title}
-            ref={(element) => { stepsRef.current[index] = element; }}
             role="listitem"
             data-process-step={index}
             className={`relative pb-6 min-[700px]:pb-0 ${positions[index]}`}
           >
+            <span
+              ref={(element) => { stepsRef.current[index] = element; }}
+              data-process-step={index}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 size-px"
+            />
             <button
               type="button"
               aria-expanded={open}
